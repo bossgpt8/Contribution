@@ -23,7 +23,10 @@ test('public and admin pages are served', async () => {
   const publicPage = await fetch(`${baseUrl}/`);
   const adminPage = await fetch(`${baseUrl}/admin`);
   assert.equal(publicPage.status, 200);
-  assert.match(await publicPage.text(), /Choose your contribution number/);
+  const publicHtml = await publicPage.text();
+  assert.match(publicHtml, /Choose your contribution number/);
+  assert.match(publicHtml, /developer-contact-link/);
+  assert.match(publicHtml, /https:\/\/wa\.me\/\?text=/);
   assert.equal(adminPage.status, 200);
   assert.match(await adminPage.text(), /Sign in to manage the round/);
 });
@@ -79,4 +82,25 @@ test('admin login uses a signed server-side cookie', async () => {
     body: JSON.stringify({}),
   });
   assert.equal(unauthenticatedRestore.status, 401);
+});
+
+test('admin login explains when SESSION_SECRET is missing', async () => {
+  const configuredSecret = process.env.SESSION_SECRET;
+  delete process.env.SESSION_SECRET;
+  try {
+    const response = await fetch(`${baseUrl}/api/admin/login`, {
+      method: 'POST',
+      headers: {
+        origin: baseUrl,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ password: 'test-only-admin-password' }),
+    });
+    const payload = await response.json();
+    assert.equal(response.status, 503);
+    assert.equal(payload.error, 'SESSION_NOT_CONFIGURED');
+    assert.match(payload.message, /SESSION_SECRET/);
+  } finally {
+    process.env.SESSION_SECRET = configuredSecret;
+  }
 });

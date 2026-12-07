@@ -31,7 +31,6 @@ const elements = {
   receipt: document.getElementById('receipt-line'),
   shareButton: document.getElementById('share-button'),
   copyButton: document.getElementById('copy-button'),
-  developerLabel: document.getElementById('developer-label'),
   developerLink: document.getElementById('developer-link'),
 };
 
@@ -174,11 +173,11 @@ function handleBoxClick(box, isMine) {
 async function loadConfig() {
   try {
     state.config = await request('/api/public/config');
-    if (state.config.developerNumber) {
-      elements.developerLink.href = `https://wa.me/${state.config.developerNumber}`;
-      elements.developerLink.hidden = false;
-      elements.developerLabel.hidden = true;
-    }
+    const message = encodeURIComponent('Hi, I need help with the Jummy Contribution app.');
+    const recipient = state.config.developerNumber;
+    elements.developerLink.href = recipient
+      ? `https://wa.me/${recipient}?text=${message}`
+      : `https://wa.me/?text=${message}`;
   } catch {
     // The public page remains usable if optional contact details are absent.
   }

@@ -25,7 +25,7 @@ Optional:
 
 - `BOT_URL`, `BOT_SECRET`, `ADMIN_WHATSAPP_NUMBER` — secured webhook for pick notifications.
 - `SHARE_WHATSAPP_NUMBER` — WhatsApp recipient for the public share action. When absent, WhatsApp opens with the message and lets the visitor choose a recipient.
-- `DEVELOPER_WHATSAPP_NUMBER` — public “Contact developer” link.
+- `DEVELOPER_WHATSAPP_NUMBER` — direct “Contact developer” WhatsApp link. When unset, the link opens WhatsApp with a support message and lets the visitor choose a recipient.
 - `CRON_SECRET` — protects `/api/cron/notifications` when a deployment scheduler calls it.
 
 ## Data and privacy

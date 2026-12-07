@@ -440,6 +440,44 @@ select:focus-visible {
   text-underline-offset: 3px;
 }
 
+.developer-credit {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.developer-contact-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 13px;
+  color: #173b70 !important;
+  background: #fff1c9;
+  border: 1px solid #f1d68e;
+  border-radius: 999px;
+  box-shadow: 0 3px 9px rgba(101, 73, 14, 0.1);
+  line-height: 1.2;
+  text-decoration: none !important;
+  transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.developer-contact-link:hover {
+  background: #ffe6a3;
+  box-shadow: 0 5px 13px rgba(101, 73, 14, 0.16);
+  transform: translateY(-1px);
+}
+
+.developer-contact-link:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+.developer-contact-icon {
+  font-size: 0.92rem;
+  font-weight: 900;
+}
+
 .footer-caption {
   max-width: 270px;
   text-align: right;

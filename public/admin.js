@@ -119,10 +119,10 @@ async function start() {
       request('/api/public/config'),
     ]);
     const missing = [];
-    if (!config.adminConfigured) missing.push('ADMIN_PASSWORD');
+    if (!config.adminConfigured) missing.push('ADMIN_PASSWORD and SESSION_SECRET');
     if (!config.databaseConfigured) missing.push('NEON_DATABASE_URL');
     if (missing.length) {
-      elements.setupNotice.textContent = `Setup needed: add ${missing.join(' and ')} in Replit Secrets before using admin features.`;
+      elements.setupNotice.textContent = `Setup needed: set ${missing.join(' and ')} in this deployment's environment variables before using admin features.`;
       elements.setupNotice.hidden = false;
     }
     if (session.authenticated) {

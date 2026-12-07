@@ -101,7 +101,10 @@ app.post('/api/admin/login', loginLimiter, (request, response) => {
     createAdminSession(response);
     response.json({ ok: true });
   } catch (error) {
-    response.status(503).json({ error: error.code || 'SESSION_NOT_CONFIGURED' });
+    response.status(503).json({
+      error: error.code || 'SESSION_NOT_CONFIGURED',
+      message: 'Admin sessions are not configured. Add SESSION_SECRET to the deployment environment.',
+    });
   }
 });
 
