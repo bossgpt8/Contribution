@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fc">
+  <title>Admin · Jummy Contribution</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/admin.js" defer></script>
+</head>
+<body class="admin-page">
+  <main class="admin-shell">
+    <header class="admin-header">
+      <a class="wordmark" href="/">
+        <span class="wordmark-mark" aria-hidden="true">J</span>
+        <span>Jummy Contribution</span>
+      </a>
+      <a class="quiet-link" href="/">Public page</a>
+    </header>
+
+    <section class="login-card" id="login-card">
+      <p class="eyebrow">Admin access</p>
+      <h1>Sign in to manage the round</h1>
+      <p class="muted-copy">Your admin password is checked on the server. It is not stored in this page.</p>
+      <p class="notice" id="setup-notice" role="status" hidden></p>
+      <form id="login-form">
+        <input type="text" name="username" autocomplete="username" hidden>
+        <label class="field-label" for="admin-password">Admin password</label>
+        <input class="text-input" id="admin-password" type="password" autocomplete="current-password" required>
+        <p class="form-error" id="login-error" role="alert" hidden></p>
+        <button class="button button-primary button-full" type="submit">Sign in</button>
+      </form>
+    </section>
+
+    <section id="admin-workspace" hidden>
+      <div class="admin-title-row">
+        <div>
+          <p class="eyebrow">Admin workspace</p>
+          <h1>Manage the round</h1>
+        </div>
+        <button class="button button-light" id="logout-button" type="button">Sign out</button>
+      </div>
+
+      <div class="summary-strip" aria-live="polite">
+        <div><strong id="summary-picked">0</strong><span>Picked</span></div>
+        <div><strong id="summary-left">0</strong><span>Available</span></div>
+        <div><strong id="summary-total">0</strong><span>Total boxes</span></div>
+        <p id="summary-round">No active round</p>
+      </div>
+
+      <nav class="admin-tabs" aria-label="Admin sections">
+        <button type="button" class="tab-button active" data-tab="boxes">Boxes</button>
+        <button type="button" class="tab-button" data-tab="picks">Picks</button>
+        <button type="button" class="tab-button" data-tab="history">History</button>
+        <button type="button" class="tab-button" data-tab="notifications">Notifications</button>
+      </nav>
+
+      <section class="admin-panel active" id="panel-boxes" data-panel="boxes">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Create a number range</p>
+            <h2>Set up boxes</h2>
+          </div>
+          <p class="muted-copy">Numbers are shuffled once when created and stay fixed after a pick.</p>
+        </div>
+        <form class="range-form" id="range-form">
+          <label class="field">
+            <span class="field-label">From</span>
+            <input class="text-input" name="from" type="number" min="1" max="1000000" required>
+          </label>
+          <label class="field">
+            <span class="field-label">To</span>
+            <input class="text-input" name="to" type="number" min="1" max="1000000" required>
+          </label>
+          <label class="field field-wide">
+            <span class="field-label">Skip numbers <span class="optional-label">Optional</span></span>
+            <input class="text-input" name="skipNumbers" type="text" placeholder="For example: 13, 18">
+          </label>
+          <label class="field field-wide">
+            <span class="field-label">Round name <span class="optional-label">Optional</span></span>
+            <input class="text-input" name="roundName" type="text" maxlength="80" placeholder="For example: December Round">
+          </label>
+          <p class="range-preview" id="range-preview">Enter a range to preview how many boxes will be created.</p>
+          <div class="range-actions">
+            <button class="button button-primary" type="submit" data-mode="add">Add to current round</button>
+            <button class="button button-light" type="submit" data-mode="new">Create a new round</button>
+            <button class="button button-danger-quiet" id="archive-button" type="button">Archive current round</button>
+          </div>
+        </form>
+        <p class="form-error" id="range-error" role="alert" hidden></p>
+        <p class="success-message" id="range-success" role="status" hidden></p>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Number</th><th>Status</th><th>Name</th><th>Picked</th></tr></thead>
+            <tbody id="admin-boxes-body"></tbody>
+          </table>
+          <p class="empty-table" id="boxes-empty">There are no boxes in the active round.</p>
+        </div>
+      </section>
+
+      <section class="admin-panel" id="panel-picks" data-panel="picks" hidden>
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Current round</p>
+            <h2>Picks</h2>
+          </div>
+          <div class="action-row">
+            <button class="button button-light" id="copy-list-button" type="button">Copy list</button>
+            <a class="button button-light" href="/api/admin/export.csv">Download CSV</a>
+            <button class="button button-light" id="print-button" type="button">Print</button>
+          </div>
+        </div>
+        <div class="filter-row">
+          <label class="field search-field">
+            <span class="field-label">Search by name or number</span>
+            <input class="text-input" id="pick-search" type="search" placeholder="Search picks">
+          </label>
+          <label class="field sort-field">
+            <span class="field-label">Sort by</span>
+            <select class="text-input" id="pick-sort">
+              <option value="number">Number</option>
+              <option value="picked">Pick time</option>
+            </select>
+          </label>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Number</th><th>Name</th><th>Picked at</th><th>Actions</th></tr></thead>
+            <tbody id="picks-body"></tbody>
+          </table>
+          <p class="empty-table" id="picks-empty" hidden>No picks match this search.</p>
+        </div>
+        <div class="available-panel">
+          <h3>Still available</h3>
+          <p id="available-numbers">No numbers are available.</p>
+        </div>
+      </section>
+
+      <section class="admin-panel" id="panel-history" data-panel="history" hidden>
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">Recorded actions</p>
+            <h2>History</h2>
+          </div>
+          <p class="muted-copy">Pick and admin changes are kept for review.</p>
+        </div>
+        <div id="history-list" class="history-list"></div>
+        <p class="empty-table" id="history-empty" hidden>No history has been recorded yet.</p>
+        <div class="archived-rounds">
+          <h3>Archived rounds</h3>
+          <div id="archived-rounds-list"></div>
+          <div class="archived-round-detail" id="archived-round-detail" hidden>
+            <h4 id="archived-round-title"></h4>
+            <div id="archived-round-picks"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="admin-panel" id="panel-notifications" data-panel="notifications" hidden>
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">WhatsApp bot</p>
+            <h2>Notifications</h2>
+          </div>
+          <p class="muted-copy" id="notification-config-status">Checking notification setup…</p>
+        </div>
+        <div id="notifications-list" class="notification-list"></div>
+        <p class="empty-table" id="notifications-empty" hidden>No pick notifications have been queued.</p>
+      </section>
+
+      <p class="admin-feedback" id="admin-feedback" role="status" aria-live="polite"></p>
+    </section>
+
+    <footer class="admin-footer">
+      <p>© 2026 Israel Tech. All rights reserved. · Operated by Jummy</p>
+    </footer>
+  </main>
+</body>
+</html>

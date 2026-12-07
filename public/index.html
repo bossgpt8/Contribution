@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fc">
+  <meta name="description" content="Choose your contribution number.">
+  <title>Jummy Contribution</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body class="public-page">
+  <main class="public-shell">
+    <header class="public-header">
+      <a class="wordmark" href="/" aria-label="Jummy Contribution home">
+        <span class="wordmark-mark" aria-hidden="true">J</span>
+        <span>Jummy Contribution</span>
+      </a>
+      <a class="quiet-link" href="/admin">Admin</a>
+    </header>
+
+    <section class="public-intro" aria-labelledby="page-title">
+      <p class="eyebrow">A contribution round</p>
+      <h1 id="page-title">Choose your contribution number</h1>
+      <p class="intro-copy">Tap any available box to choose your contribution number.</p>
+
+      <div class="round-line">
+        <span id="round-name">Current round</span>
+        <span class="round-dot" aria-hidden="true"></span>
+        <span id="round-status">Loading boxes</span>
+      </div>
+
+      <div class="progress-track" role="progressbar" aria-label="Round progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span id="progress-fill"></span>
+      </div>
+      <p class="progress-copy" id="progress-copy">Loading the current round…</p>
+    </section>
+
+    <section class="your-pick-panel" id="your-pick-panel" hidden>
+      <div>
+        <p class="eyebrow">Your number is saved</p>
+        <p id="your-pick-copy">You can return to this page to view your pick.</p>
+      </div>
+      <button class="button button-dark" id="view-pick-button" type="button">View my number</button>
+    </section>
+
+    <section class="box-section" aria-labelledby="boxes-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Pick a box</p>
+          <h2 id="boxes-title">Available numbers</h2>
+        </div>
+        <p class="section-note">Your number stays hidden until you pick.</p>
+      </div>
+      <div class="box-grid" id="box-grid" aria-live="polite"></div>
+      <div class="empty-state" id="empty-state" hidden>
+        <span class="empty-mark" aria-hidden="true">—</span>
+        <h3>No boxes are open yet</h3>
+        <p>The next contribution round will appear here.</p>
+      </div>
+      <div class="notice" id="notice" role="status" aria-live="polite" hidden></div>
+    </section>
+
+    <footer class="site-footer">
+      <div>
+        <p>© 2026 Israel Tech. All rights reserved. · Operated by Jummy</p>
+        <p>Designed by Israel Tech · <span id="developer-label">Contact developer</span><a id="developer-link" href="#" hidden>Contact developer</a></p>
+      </div>
+      <p class="footer-caption">Contribution numbers are recorded with the name and time of each pick.</p>
+    </footer>
+  </main>
+
+  <dialog class="dialog" id="claim-dialog" aria-labelledby="claim-title">
+    <form id="claim-form">
+      <button class="dialog-close" type="button" data-close="claim-dialog" aria-label="Close">×</button>
+      <p class="eyebrow">One quick step</p>
+      <h2 id="claim-title">Enter your name</h2>
+      <p class="dialog-copy">Your name will be recorded with your contribution number.</p>
+      <label class="field-label" for="claimer-name">Name</label>
+      <input class="text-input" id="claimer-name" name="name" type="text" autocomplete="name" maxlength="100" required>
+      <p class="form-error" id="claim-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="button button-light" type="button" data-close="claim-dialog">Cancel</button>
+        <button class="button button-primary" id="claim-submit" type="submit">Get my number</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="dialog reveal-dialog" id="reveal-dialog" aria-labelledby="reveal-number">
+    <div class="reveal-card">
+      <button class="dialog-close dialog-close-light" type="button" data-close="reveal-dialog" aria-label="Close">×</button>
+      <p class="reveal-kicker">Number picked</p>
+      <h2 class="reveal-number" id="reveal-number">—</h2>
+      <p class="reveal-label">Your contribution number</p>
+      <p class="receipt-line" id="receipt-line"></p>
+      <div class="warning-box">
+        <strong>Important</strong>
+        <p>Your number is recorded with your name and pick time. Send it exactly as shown so it can be checked against the round records.</p>
+      </div>
+      <p class="return-note">Your pick is saved. Return to this page anytime to view it again.</p>
+      <div class="reveal-actions">
+        <button class="button button-gold" id="share-button" type="button">Share to WhatsApp</button>
+        <button class="button button-outline-light" id="copy-button" type="button">Copy details</button>
+        <button class="button button-text-light" type="button" data-close="reveal-dialog">Done</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

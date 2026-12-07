@@ -1,52 +1,48 @@
-# Contribution Picker
+# Jummy Contribution
 
 ## Overview
 
-A simple web-based "contribution picker" application where users can claim one of six mystery boxes to reveal a randomly assigned contribution number. The app features a clean, dark-themed UI with modal interactions for claiming boxes and sharing results via WhatsApp.
+A contribution-number picker with a public page for choosing a number and a separate admin workspace for managing rounds, picks, history, and WhatsApp notifications.
 
-The core concept: six boxes each contain a hidden number (1-6, randomly distributed). Users enter their name to claim an unclaimed box and reveal their assigned number. Once claimed, boxes show a checkmark but keep the number private to the claiming user.
+## Run locally or in Replit
 
-## User Preferences
+- Install dependencies with `npm install`.
+- Start the app with `npm start` (port 5000).
+- Run the database schema once with `npm run db:migrate`.
+- Run unit tests with `npm test`.
 
-Preferred communication style: Simple, everyday language.
+The app serves the public page at `/` and the admin workspace at `/admin`.
 
-## System Architecture
+## Required environment variables
 
-### Frontend-Only Architecture
-- **Pure vanilla JavaScript, HTML, and CSS** - No frameworks or build tools
-- Single-page application with all logic in `app.js`
-- State management using browser localStorage for persistence
-- Modal-based UI for user interactions (claim flow, result reveal)
+Set these in Replit Secrets or the deployment environment. Do not commit real values:
 
-### State Management
-- Application state stored as JSON in localStorage under key `contribution_app_state`
-- State structure contains array of 6 box objects with:
-  - `id`: Box index
-  - `claimed`: Boolean status
-  - `name`: Claimer's name (null if unclaimed)
-  - `secret`: Randomly assigned number 1-6
+- `NEON_DATABASE_URL` — Neon PostgreSQL connection string. The app intentionally does not fall back to another database.
+- `ADMIN_PASSWORD` — shared admin password; checked only by the server.
+- `SESSION_SECRET` — signs visitor and admin session cookies.
 
-### UI Pattern
-- Dark theme with CSS custom properties for consistent theming
-- Grid layout for the 6 clickable boxes
-- Two modals: claim confirmation and result reveal
-- Responsive design with max-width container
+Optional:
 
-### Deployment
-- Configured for Vercel with SPA routing (all routes redirect to index.html)
-- Static file hosting - no server-side processing needed
+- `BOT_URL`, `BOT_SECRET`, `ADMIN_WHATSAPP_NUMBER` — secured webhook for pick notifications.
+- `SHARE_WHATSAPP_NUMBER` — WhatsApp recipient for the public share action. When absent, WhatsApp opens with the message and lets the visitor choose a recipient.
+- `DEVELOPER_WHATSAPP_NUMBER` — public “Contact developer” link.
+- `CRON_SECRET` — protects `/api/cron/notifications` when a deployment scheduler calls it.
 
-## External Dependencies
+## Data and privacy
 
-### Third-Party Services
-- **WhatsApp Web** - Share functionality (via `share-wa-btn`) intended to open WhatsApp with pre-filled message
+- `db/schema.sql` defines rounds, boxes, picks, the append-only admin history, and the notification outbox.
+- Apply the schema with `npm run db:migrate` after `NEON_DATABASE_URL` is set.
+- Public box responses do not include other participants’ names or hidden numbers.
+- A signed, long-lived browser cookie lets a visitor return to their own pick. Clearing that cookie creates a new anonymous browser session; it cannot prove a real person’s identity.
+- Replacing or archiving a round preserves its records rather than permanently deleting them.
+- No Firestore data is migrated or deleted by this app. Confirm any old data before deciding whether it should be carried over.
 
-### Planned/Optional Integrations
-- **Firebase** - Code comments indicate Firebase was considered for real-time persistence but currently uses localStorage as a mock substitute. Firebase secrets may be added later for multi-user sync.
+## WhatsApp notification contract
 
-### Hosting
-- **Vercel** - Deployment configuration present in `vercel.json`
+After a pick is saved, the server queues a `pick.created` notification and sends a JSON POST to `BOT_URL` with an `Authorization: Bearer <BOT_SECRET>` header. The body includes the recipient and pick name, number, time, and round name. Failed sends retry with increasing delays, up to eight attempts. On Replit, a background worker checks the queue every 30 seconds. Other serverless deployments should schedule an authenticated GET to `/api/cron/notifications` with `Authorization: Bearer <CRON_SECRET>`.
 
-### No Build Dependencies
-- No npm packages, bundlers, or transpilers required
-- Files can be served directly as static assets
+## Hosting
+
+- Replit preview runs the Express server through the `Frontend Server` workflow.
+- `api/[...route].js` exposes the API to Vercel; static pages and assets live in `public/`.
+- Set the same required environment variables in Vercel before using data or admin features.

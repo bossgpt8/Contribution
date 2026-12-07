@@ -1,0 +1,66 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+process.env.SESSION_SECRET = 'test-only-session-secret';
+process.env.ADMIN_PASSWORD = 'test-only-admin-password';
+delete process.env.NEON_DATABASE_URL;
+
+const app = require('./app');
+let server;
+let baseUrl;
+
+test.before(async () => {
+  server = app.listen(0, '127.0.0.1');
+  await new Promise((resolve) => server.once('listening', resolve));
+  baseUrl = `http://127.0.0.1:${server.address().port}`;
+});
+
+test.after(async () => {
+  await new Promise((resolve) => server.close(resolve));
+});
+
+test('public and admin pages are served', async () => {
+  const publicPage = await fetch(`${baseUrl}/`);
+  const adminPage = await fetch(`${baseUrl}/admin`);
+  assert.equal(publicPage.status, 200);
+  assert.match(await publicPage.text(), /Choose your contribution number/);
+  assert.equal(adminPage.status, 200);
+  assert.match(await adminPage.text(), /Sign in to manage the round/);
+});
+
+test('database-dependent public API fails explicitly while Neon is not configured', async () => {
+  const response = await fetch(`${baseUrl}/api/boxes`);
+  const payload = await response.json();
+  assert.equal(response.status, 503);
+  assert.equal(payload.error, 'DATABASE_NOT_CONFIGURED');
+});
+
+test('admin login uses a signed server-side cookie', async () => {
+  const badLogin = await fetch(`${baseUrl}/api/admin/login`, {
+    method: 'POST',
+    headers: {
+      origin: baseUrl,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ password: 'incorrect' }),
+  });
+  assert.equal(badLogin.status, 401);
+
+  const login = await fetch(`${baseUrl}/api/admin/login`, {
+    method: 'POST',
+    headers: {
+      origin: baseUrl,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ password: 'test-only-admin-password' }),
+  });
+  assert.equal(login.status, 200);
+  const setCookie = login.headers.get('set-cookie');
+  assert.match(setCookie, /admin_session=/);
+
+  const overview = await fetch(`${baseUrl}/api/admin/overview`, {
+    headers: { cookie: setCookie.split(';')[0] },
+  });
+  assert.equal(overview.status, 503);
+  assert.equal((await overview.json()).error, 'DATABASE_NOT_CONFIGURED');
+});
