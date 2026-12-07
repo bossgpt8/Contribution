@@ -250,6 +250,67 @@ select:focus-visible {
   gap: clamp(10px, 2vw, 18px);
 }
 
+.boxes-loading {
+  display: flex;
+  min-height: 150px;
+  align-items: center;
+  justify-content: center;
+  gap: 17px;
+  margin: 0 0 18px;
+  padding: 26px;
+  color: var(--blue-dark);
+  background:
+    radial-gradient(ellipse at 18% 0%, rgba(216, 230, 250, 0.65), transparent 58%),
+    linear-gradient(135deg, #fff, #f5f8fd);
+  border: 1px solid #dce5f2;
+  border-radius: var(--radius);
+  box-shadow: 0 12px 30px rgba(21, 33, 58, 0.055);
+}
+
+.loading-orbit {
+  position: relative;
+  display: block;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border: 3px solid rgba(20, 63, 139, 0.15);
+  border-top-color: var(--blue);
+  border-right-color: var(--gold);
+  border-radius: 50%;
+  animation: loading-roll 850ms linear infinite;
+}
+
+.loading-orbit::after {
+  position: absolute;
+  inset: 7px;
+  border: 2px solid rgba(214, 170, 72, 0.24);
+  border-bottom-color: var(--gold);
+  border-radius: inherit;
+  content: "";
+  animation: loading-roll 1.2s linear infinite reverse;
+}
+
+.loading-copy {
+  display: grid;
+  gap: 3px;
+}
+
+.loading-copy strong {
+  font-size: 0.96rem;
+  letter-spacing: -0.02em;
+}
+
+.loading-copy span {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+
+@keyframes loading-roll {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .box-tile {
   position: relative;
   display: flex;
@@ -558,6 +619,50 @@ select:focus-visible {
   border-color: var(--blue);
   box-shadow: 0 0 0 3px rgba(20, 63, 139, 0.1);
   outline: none;
+}
+
+.password-control {
+  position: relative;
+}
+
+.password-control .text-input {
+  padding-right: 58px;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  display: grid;
+  width: 38px;
+  height: 34px;
+  place-items: center;
+  padding: 6px;
+  color: var(--blue);
+  background: var(--blue-soft);
+  border: 1px solid transparent;
+  border-radius: 7px;
+  transform: translateY(-50%);
+  transition: color 150ms ease, background 150ms ease;
+}
+
+.password-toggle svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.8;
+}
+
+.password-toggle:hover {
+  color: var(--blue-dark);
+  background: #dce7f8;
+}
+
+.password-toggle:focus-visible {
+  outline-offset: 1px;
 }
 
 .dialog-actions,
@@ -1360,5 +1465,10 @@ select:focus-visible {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+
+  .loading-orbit,
+  .loading-orbit::after {
+    animation: none !important;
   }
 }

@@ -4,6 +4,7 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const helmet = require('helmet');
 const { pool, pingDatabase, withTransaction } = require('./db');
+const { mapActiveBoxesResponse } = require('./box-response');
 const { processNotificationQueue } = require('./notifications');
 const { permanentlyDeleteArchivedRound } = require('./round-deletion');
 const { createNumberRange, secureShuffle } = require('./ranges');
@@ -122,49 +123,30 @@ app.get('/api/boxes', async (request, response, next) => {
   try {
     if (!pool) return response.status(503).json(databaseSetupError());
     const visitorId = visitorSession(request, response);
-    const roundResult = await pool.query(
-      'SELECT id, name FROM rounds WHERE is_active = TRUE LIMIT 1',
+    const result = await pool.query(
+      `SELECT r.id AS round_id,
+              r.name AS round_name,
+              b.id AS box_id,
+              (current_pick.id IS NOT NULL) AS claimed,
+              visitor_pick.id AS pick_id,
+              visitor_pick.box_id AS pick_box_id,
+              visitor_pick.number AS pick_number,
+              visitor_pick.claimer_name AS pick_name,
+              visitor_pick.picked_at AS picked_at
+       FROM rounds AS r
+       LEFT JOIN boxes AS b ON b.round_id = r.id
+       LEFT JOIN picks AS current_pick
+         ON current_pick.id = b.current_pick_id
+        AND current_pick.released_at IS NULL
+       LEFT JOIN picks AS visitor_pick
+         ON visitor_pick.round_id = r.id
+        AND visitor_pick.visitor_id = $1
+        AND visitor_pick.released_at IS NULL
+       WHERE r.is_active = TRUE
+       ORDER BY b.display_order, b.created_at`,
+      [visitorId],
     );
-    const round = roundResult.rows[0] || null;
-    if (!round) {
-      return response.json({
-        round: null,
-        boxes: [],
-        pickedCount: 0,
-        totalCount: 0,
-        myPick: null,
-      });
-    }
-
-    const [boxesResult, pickResult] = await Promise.all([
-      pool.query(
-        `SELECT b.id,
-                (p.id IS NOT NULL AND p.released_at IS NULL) AS claimed
-         FROM boxes AS b
-         LEFT JOIN picks AS p
-           ON p.id = b.current_pick_id AND p.released_at IS NULL
-         WHERE b.round_id = $1
-         ORDER BY b.display_order, b.created_at`,
-        [round.id],
-      ),
-      pool.query(
-        `SELECT p.id, p.box_id, p.number, p.claimer_name, p.picked_at, r.name AS round_name
-         FROM picks AS p
-         JOIN rounds AS r ON r.id = p.round_id
-         WHERE p.round_id = $1 AND p.visitor_id = $2 AND p.released_at IS NULL
-         LIMIT 1`,
-        [round.id, visitorId],
-      ),
-    ]);
-
-    const boxes = boxesResult.rows;
-    response.json({
-      round,
-      boxes,
-      pickedCount: boxes.filter((box) => box.claimed).length,
-      totalCount: boxes.length,
-      myPick: pickResult.rows[0] || null,
-    });
+    response.json(mapActiveBoxesResponse(result.rows));
   } catch (error) {
     next(error);
   }

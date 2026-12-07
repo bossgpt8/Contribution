@@ -44,5 +44,5 @@ After a pick is saved, the server queues a `pick.created` notification and sends
 ## Hosting
 
 - Replit preview runs the Express server through the `Frontend Server` workflow.
-- `api/[...route].js` exposes the API to Vercel; static pages and assets live in `public/`.
+- `api/[...route].js` exposes shallow API paths to Vercel; deeper API paths need explicit function files under `api/`. Static pages and assets live in `public/`.
 - Set the same required environment variables in Vercel before using data or admin features.

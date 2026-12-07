@@ -52,7 +52,14 @@
         </div>
         <p class="section-note">Your number stays hidden until you pick.</p>
       </div>
-      <div class="box-grid" id="box-grid" aria-live="polite"></div>
+      <div class="boxes-loading" id="boxes-loading" role="status" aria-live="polite" aria-atomic="true">
+        <span class="loading-orbit" aria-hidden="true"></span>
+        <span class="loading-copy">
+          <strong>Loading available numbers</strong>
+          <span>Fetching the current contribution round…</span>
+        </span>
+      </div>
+      <div class="box-grid" id="box-grid" aria-live="polite" aria-busy="true"></div>
       <div class="empty-state" id="empty-state" hidden>
         <span class="empty-mark" aria-hidden="true">—</span>
         <h3>No boxes are open yet</h3>

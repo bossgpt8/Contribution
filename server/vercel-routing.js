@@ -23,6 +23,14 @@ function normalizeVercelRequestUrl(request, basePath = '/api', options = {}) {
     return;
   }
 
+  const prefixSegments = nestedPrefix.split('/').filter(Boolean);
+  const routeSegment = prefixSegments.at(-1);
+  if (routeSegment && (pathname === `/${routeSegment}` || pathname.startsWith(`/${routeSegment}/`))) {
+    const parentPath = `/api/${prefixSegments.slice(0, -1).join('/')}`;
+    request.url = `${parentPath}${pathname}${query}`;
+    return;
+  }
+
   request.url = `${basePath}${pathname === '/' ? '' : pathname}${query}`;
 }
 

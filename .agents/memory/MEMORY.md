@@ -1,3 +1,4 @@
 - [Neon backup limits](neon-backup-limits.md) — Recheck provider support before promising scheduled snapshots; the linked free project rejected schedule creation and reported six-hour history.
+- [Vercel nested API routing](vercel-nested-api-routing.md) — Deeper admin API paths need explicit handlers; the generic catch-all returned platform 404s for multi-segment routes.
 - [Visitor identity scope](visitor-identity-scope.md) — One pick per round is intentionally enforced per browser session; cross-device verification is not required.
 - [WhatsApp bot webhook](whatsapp-bot-webhook.md) — The bot exposes a backend webhook that reuses its existing Baileys connection; the shared secret stays server-side.

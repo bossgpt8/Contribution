@@ -20,6 +20,12 @@ test('normalizes a nested admin path relative to the final route segment', () =>
   assert.equal(request.url, '/api/admin/session');
 });
 
+test('normalizes deeper resource routes relative to a nested Vercel function', () => {
+  const request = { url: '/rounds/round-id/restore?source=history' };
+  normalizeVercelRequestUrl(request, '/api/admin/rounds');
+  assert.equal(request.url, '/api/admin/rounds/round-id/restore?source=history');
+});
+
 test('normalizes an exact nested endpoint and preserves its query string', () => {
   const request = { url: '/config?source=public' };
   normalizeVercelRequestUrl(request, '/api/public/config', { exact: true });

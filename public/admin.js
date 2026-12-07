@@ -2,6 +2,7 @@ const elements = {
   loginCard: document.getElementById('login-card'),
   loginForm: document.getElementById('login-form'),
   loginPassword: document.getElementById('admin-password'),
+  passwordToggle: document.getElementById('password-toggle'),
   loginError: document.getElementById('login-error'),
   setupNotice: document.getElementById('setup-notice'),
   workspace: document.getElementById('admin-workspace'),
@@ -31,6 +32,20 @@ const elements = {
 
 let pickSearchTimer = null;
 let activeBoxCount = 0;
+
+function setPasswordVisibility(visible) {
+  elements.loginPassword.type = visible ? 'text' : 'password';
+  const label = visible ? 'Hide password' : 'Show password';
+  elements.passwordToggle.setAttribute('aria-label', label);
+  elements.passwordToggle.title = label;
+  elements.passwordToggle.setAttribute('aria-pressed', String(visible));
+  elements.passwordToggle.querySelector('[data-password-icon="show"]').hidden = visible;
+  elements.passwordToggle.querySelector('[data-password-icon="hide"]').hidden = !visible;
+}
+
+elements.passwordToggle.addEventListener('click', () => {
+  setPasswordVisibility(elements.loginPassword.type === 'password');
+});
 
 async function request(path, options = {}) {
   const response = await fetch(path, {
@@ -149,6 +164,7 @@ elements.loginForm.addEventListener('submit', async (event) => {
       body: JSON.stringify({ password: elements.loginPassword.value }),
     });
     elements.loginPassword.value = '';
+    setPasswordVisibility(false);
     showWorkspace();
     await loadOverview();
   } catch (error) {
@@ -163,6 +179,7 @@ document.getElementById('logout-button').addEventListener('click', async () => {
   try {
     await request('/api/admin/logout', { method: 'POST' });
   } finally {
+    setPasswordVisibility(false);
     showLogin();
   }
 });

@@ -12,6 +12,7 @@ let lastBoxSnapshot = '';
 
 const elements = {
   grid: document.getElementById('box-grid'),
+  loading: document.getElementById('boxes-loading'),
   empty: document.getElementById('empty-state'),
   notice: document.getElementById('notice'),
   roundName: document.getElementById('round-name'),
@@ -211,6 +212,9 @@ async function loadBoxes() {
     } else {
       setNotice(error.message || 'Could not load the current round. Please refresh to try again.', 'error');
     }
+  } finally {
+    elements.loading.hidden = true;
+    elements.grid.setAttribute('aria-busy', 'false');
   }
 }
 

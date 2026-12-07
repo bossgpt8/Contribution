@@ -27,9 +27,15 @@ test('public and admin pages are served', async () => {
   assert.match(publicHtml, /Choose your contribution number/);
   assert.match(publicHtml, /developer-contact-link/);
   assert.match(publicHtml, /https:\/\/wa\.me\/\?text=/);
+  assert.match(publicHtml, /id="boxes-loading"/);
+  assert.match(publicHtml, /class="loading-orbit"/);
+  assert.match(publicHtml, /aria-busy="true"/);
   assert.equal(adminPage.status, 200);
   const adminHtml = await adminPage.text();
   assert.match(adminHtml, /Sign in to manage the round/);
+  assert.match(adminHtml, /id="password-toggle"/);
+  assert.match(adminHtml, /aria-label="Show password"/);
+  assert.match(adminHtml, /data-password-icon="show"/);
   assert.match(adminHtml, /id="delete-round-button"/);
   assert.match(adminHtml, /Delete round permanently/);
 });
