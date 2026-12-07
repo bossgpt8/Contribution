@@ -34,7 +34,7 @@ Optional:
 - Apply the schema with `npm run db:migrate` after `NEON_DATABASE_URL` is set.
 - Public box responses do not include other participants’ names or hidden numbers.
 - A signed, long-lived browser cookie lets a visitor return to their own pick. Clearing that cookie creates a new anonymous browser session; it cannot prove a real person’s identity.
-- Replacing or archiving a round preserves its records rather than permanently deleting them.
+- Replacing or archiving a round preserves its records. Permanent deletion is limited to archived rounds and requires a full backup plus explicit confirmation; it removes boxes, picks, and notification records while retaining the audit event.
 - No Firestore data is migrated or deleted by this app. Confirm any old data before deciding whether it should be carried over.
 
 ## WhatsApp notification contract

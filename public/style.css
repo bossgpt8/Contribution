@@ -1126,6 +1126,10 @@ select:focus-visible {
   font-size: 0.78rem;
 }
 
+.archived-round-detail #delete-round-button {
+  margin-inline-start: 8px;
+}
+
 .notification-item {
   display: flex;
   align-items: center;

@@ -28,7 +28,10 @@ test('public and admin pages are served', async () => {
   assert.match(publicHtml, /developer-contact-link/);
   assert.match(publicHtml, /https:\/\/wa\.me\/\?text=/);
   assert.equal(adminPage.status, 200);
-  assert.match(await adminPage.text(), /Sign in to manage the round/);
+  const adminHtml = await adminPage.text();
+  assert.match(adminHtml, /Sign in to manage the round/);
+  assert.match(adminHtml, /id="delete-round-button"/);
+  assert.match(adminHtml, /Delete round permanently/);
 });
 
 test('database-dependent public API fails explicitly while Neon is not configured', async () => {
@@ -76,12 +79,44 @@ test('admin login uses a signed server-side cookie', async () => {
   assert.equal(backup.status, 503);
   assert.equal((await backup.json()).error, 'DATABASE_NOT_CONFIGURED');
 
+  const roundId = '00000000-0000-4000-8000-000000000000';
+  const deletionWithoutBackup = await fetch(`${baseUrl}/api/admin/rounds/${roundId}`, {
+    method: 'DELETE',
+    headers: {
+      cookie: setCookie.split(';')[0],
+      origin: baseUrl,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({}),
+  });
+  assert.equal(deletionWithoutBackup.status, 428);
+  assert.equal((await deletionWithoutBackup.json()).error, 'BACKUP_REQUIRED');
+
+  const deletionWithBackup = await fetch(`${baseUrl}/api/admin/rounds/${roundId}`, {
+    method: 'DELETE',
+    headers: {
+      cookie: setCookie.split(';')[0],
+      origin: baseUrl,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ backupConfirmed: true }),
+  });
+  assert.equal(deletionWithBackup.status, 503);
+  assert.equal((await deletionWithBackup.json()).error, 'DATABASE_NOT_CONFIGURED');
+
   const unauthenticatedRestore = await fetch(`${baseUrl}/api/admin/rounds/00000000-0000-4000-8000-000000000000/restore`, {
     method: 'POST',
     headers: { origin: baseUrl, 'content-type': 'application/json' },
     body: JSON.stringify({}),
   });
   assert.equal(unauthenticatedRestore.status, 401);
+
+  const unauthenticatedDelete = await fetch(`${baseUrl}/api/admin/rounds/${roundId}`, {
+    method: 'DELETE',
+    headers: { origin: baseUrl, 'content-type': 'application/json' },
+    body: JSON.stringify({ backupConfirmed: true }),
+  });
+  assert.equal(unauthenticatedDelete.status, 401);
 });
 
 test('admin login explains when SESSION_SECRET is missing', async () => {

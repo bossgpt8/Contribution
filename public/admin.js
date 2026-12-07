@@ -402,6 +402,7 @@ function titleForAction(action) {
     boxes_added: 'Numbers added',
     boxes_created: 'New range created',
     round_archived: 'Round archived',
+    round_deleted: 'Round permanently deleted',
     round_restored: 'Round restored',
   };
   return titles[action] || action.replaceAll('_', ' ');
@@ -442,7 +443,7 @@ async function loadHistory() {
         item.innerHTML = `
           <strong>${escapeHtml(round.name)}</strong>
           <p>Archived ${escapeHtml(formatDate(round.archivedAt))}</p>
-          <button class="small-action" type="button" data-view-round="${escapeHtml(round.id)}">View picks</button>
+          <button class="small-action" type="button" data-view-round="${escapeHtml(round.id)}">View round</button>
         `;
         list.append(item);
       }
@@ -462,6 +463,10 @@ elements.archivedRounds.addEventListener('click', async (event) => {
     const restoreButton = document.getElementById('restore-round-button');
     restoreButton.dataset.roundId = data.round.id;
     restoreButton.hidden = false;
+    const deleteButton = document.getElementById('delete-round-button');
+    deleteButton.dataset.roundId = data.round.id;
+    deleteButton.dataset.roundName = data.round.name;
+    deleteButton.hidden = false;
     const list = document.getElementById('archived-round-picks');
     list.replaceChildren();
     if (!data.picks.length) {
@@ -494,6 +499,42 @@ document.getElementById('restore-round-button').addEventListener('click', async 
     await loadHistory();
   } catch (error) {
     setFeedback(error.message, 'error');
+  }
+});
+
+document.getElementById('delete-round-button').addEventListener('click', async (event) => {
+  const button = event.currentTarget;
+  const roundId = button.dataset.roundId;
+  const roundName = button.dataset.roundName;
+  if (!roundId || !roundName) return;
+
+  const confirmed = window.confirm(
+    `Permanently delete "${roundName}" and all its boxes, picks, and notification records? This cannot be undone in the app.`,
+  );
+  if (!confirmed || !await confirmBackupBeforeChange()) return;
+
+  const typedName = window.prompt(
+    `Type the round name exactly to confirm permanent deletion:\n${roundName}`,
+  );
+  if (typedName !== roundName) {
+    setFeedback('Deletion cancelled because the round name did not match.', 'error');
+    return;
+  }
+
+  button.disabled = true;
+  try {
+    const result = await request(`/api/admin/rounds/${encodeURIComponent(roundId)}`, {
+      method: 'DELETE',
+      body: JSON.stringify({ backupConfirmed: true }),
+    });
+    setFeedback(result.message, 'success');
+    document.getElementById('archived-round-detail').hidden = true;
+    await loadOverview();
+    await loadHistory();
+  } catch (error) {
+    setFeedback(error.message, 'error');
+  } finally {
+    button.disabled = false;
   }
 });
 

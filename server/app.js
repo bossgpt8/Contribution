@@ -5,6 +5,7 @@ const rateLimit = require('express-rate-limit');
 const helmet = require('helmet');
 const { pool, pingDatabase, withTransaction } = require('./db');
 const { processNotificationQueue } = require('./notifications');
+const { permanentlyDeleteArchivedRound } = require('./round-deletion');
 const { createNumberRange, secureShuffle } = require('./ranges');
 const {
   adminSession,
@@ -692,6 +693,48 @@ app.get('/api/admin/rounds/:id', async (request, response, next) => {
       [round.id],
     );
     response.json({ round, picks: picksResult.rows });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.delete('/api/admin/rounds/:id', async (request, response, next) => {
+  const roundId = request.params.id;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(roundId)) {
+    return response.status(400).json({ error: 'INVALID_ROUND_ID', message: 'Choose a valid archived round.' });
+  }
+  if (request.body?.backupConfirmed !== true) {
+    return response.status(428).json({
+      error: 'BACKUP_REQUIRED',
+      message: 'Download and confirm a full backup before permanently deleting a round.',
+    });
+  }
+  if (!pool) return response.status(503).json(databaseSetupError());
+
+  try {
+    const result = await withTransaction((client) => permanentlyDeleteArchivedRound(client, roundId));
+    if (result.error === 'ROUND_NOT_FOUND') {
+      return response.status(404).json({ error: result.error, message: 'The archived round was not found.' });
+    }
+    if (result.error === 'ROUND_MUST_BE_ARCHIVED') {
+      return response.status(409).json({
+        error: result.error,
+        message: 'Archive the active round before permanently deleting it.',
+      });
+    }
+    if (result.error === 'ROUND_NOTIFICATIONS_IN_PROGRESS') {
+      return response.status(409).json({
+        error: result.error,
+        message: 'A WhatsApp notification for this round is still sending. Try again after it finishes.',
+      });
+    }
+
+    response.json({
+      deleted: true,
+      round: result.round,
+      counts: result.counts,
+      message: `${result.round.name} was permanently deleted. Its audit entry remains in history.`,
+    });
   } catch (error) {
     next(error);
   }

@@ -11,6 +11,7 @@ Enter the first and last number. You can list numbers to skip, separated by comm
 - **Add to current round** keeps existing boxes and skips duplicate numbers.
 - **Create a new round** asks for confirmation when a round is active. The old round is archived.
 - **Archive current round** closes the round without permanently deleting its boxes, picks, or history.
+- **Delete round permanently** is available for archived rounds. It requires a full backup download, confirmation, and typing the round name. It removes the round’s boxes, picks, and notification records from the app; its audit entry remains.
 
 Numbers are shuffled when boxes are created and remain fixed after a pick.
 
@@ -22,12 +23,12 @@ Use **Fix name** for a typo. Use **Release** only when a pick must be undone; th
 
 ## History and notifications
 
-History lists recorded actions and archived rounds. Select **View picks** on an archived round to review its recorded picks, then use **Restore this round** to make it active again. The current round is archived first and remains in history.
+History lists recorded actions and archived rounds. Select **View round** on an archived round to review its recorded picks, restore it, or permanently delete it. The current round is archived before restoring another round.
 
-Use **Download full backup** for a manual JSON export of rounds, boxes, picks, notification records, and the audit log. The app forces a backup download before archiving, replacing, or restoring a round. Keep the downloaded file somewhere safe; this export does not restore itself into Neon.
+Use **Download full backup** for a manual JSON export of rounds, boxes, picks, notification records, and the audit log. The app forces a backup download before archiving, replacing, restoring, or permanently deleting a round. Keep the downloaded file somewhere safe; this export does not restore itself into Neon.
 
 The Notifications tab shows whether each WhatsApp message was sent, is waiting for retry, or failed.
 
 ## Recovery
 
-Round replacement, archiving, and restoring a prior round preserve records in the app. For database-level recovery, use Neon’s restore controls and test against a separate branch before changing the app’s connection. This connected free project currently has six hours of history retention; Neon does not allow daily snapshot schedules for it.
+Round replacement, archiving, and restoring a prior round preserve records in the app. Permanent deletion removes the selected archived round and its picks from the app; recovery then requires the downloaded JSON backup or Neon’s restore controls. Test Neon recovery against a separate branch before changing the app’s connection. This connected free project currently has six hours of history retention; Neon does not allow daily snapshot schedules for it.
