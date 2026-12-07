@@ -333,6 +333,17 @@ select:focus-visible {
   border-color: transparent;
 }
 
+.box-tile.is-session-locked {
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.box-tile.is-session-locked:not(:disabled):hover {
+  transform: none;
+  border-color: #dfe6f2;
+  box-shadow: 0 8px 20px rgba(21, 33, 58, 0.045);
+}
+
 .box-tile.is-mine {
   color: var(--blue-dark);
   background: linear-gradient(145deg, #fff7df, #fffdf7);

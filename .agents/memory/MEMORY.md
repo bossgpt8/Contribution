@@ -1,1 +1,2 @@
 - [Neon backup limits](neon-backup-limits.md) — Recheck provider support before promising scheduled snapshots; the linked free project rejected schedule creation and reported six-hour history.
+- [Visitor identity scope](visitor-identity-scope.md) — One pick per round is intentionally enforced per browser session; cross-device verification is not required.

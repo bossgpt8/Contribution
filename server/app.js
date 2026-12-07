@@ -198,7 +198,15 @@ app.post('/api/claim', async (request, response, next) => {
          LIMIT 1`,
         [round.id, visitorId],
       );
-      if (existing.rows[0]) return existing.rows[0];
+      if (existing.rows[0]) {
+        const error = new Error(
+          `You already picked number ${existing.rows[0].number}. You can't pick another until this round ends.`,
+        );
+        error.status = 409;
+        error.code = 'ALREADY_PICKED';
+        error.pick = existing.rows[0];
+        throw error;
+      }
 
       const boxResult = await client.query(
         `SELECT b.id, b.number, b.current_pick_id
@@ -835,6 +843,13 @@ app.use('/api', (error, _request, response, _next) => {
     return response.status(409).json({
       error: error.code,
       message: error.message,
+    });
+  }
+  if (error.code === 'ALREADY_PICKED') {
+    return response.status(409).json({
+      error: error.code,
+      message: error.message,
+      pick: error.pick,
     });
   }
   const status = Number.isInteger(error.status) ? error.status : 500;

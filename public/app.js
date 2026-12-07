@@ -49,6 +49,7 @@ async function request(path, options = {}) {
     const error = new Error(payload.message || 'The request could not be completed.');
     error.code = payload.error;
     error.status = response.status;
+    error.pick = payload.pick;
     throw error;
   }
   return payload;
@@ -72,6 +73,10 @@ function progressText(picked, total) {
   return `${picked} of ${total} picked`;
 }
 
+function pickLimitMessage(pick) {
+  return window.PickPolicy.pickLimitMessage(pick);
+}
+
 function updateProgress() {
   const total = state.boxes.length;
   const picked = state.boxes.filter((box) => box.claimed).length;
@@ -88,7 +93,7 @@ function updateProgress() {
 
   if (state.myPick) {
     elements.yourPanel.hidden = false;
-    elements.yourCopy.textContent = `Number ${state.myPick.number} is recorded for ${state.myPick.claimer_name}.`;
+    elements.yourCopy.textContent = pickLimitMessage(state.myPick);
   } else {
     elements.yourPanel.hidden = true;
   }
@@ -104,18 +109,32 @@ function renderBoxes() {
   elements.grid.replaceChildren();
   for (const box of state.boxes) {
     const isMine = state.myPick?.box_id === box.id;
+    const lockedForVisitor = window.PickPolicy.isLockedForVisitor(box, state.myPick, isMine);
     const tile = document.createElement('button');
     tile.type = 'button';
-    tile.className = `box-tile${box.claimed ? ' is-claimed' : ''}${isMine ? ' is-mine' : ''}`;
+    tile.className = `box-tile${box.claimed ? ' is-claimed' : ''}${isMine ? ' is-mine' : ''}${lockedForVisitor ? ' is-session-locked' : ''}`;
     tile.disabled = box.claimed && !isMine;
+    if (lockedForVisitor) tile.setAttribute('aria-disabled', 'true');
     tile.setAttribute(
       'aria-label',
-      isMine ? 'Your picked number, open receipt' : box.claimed ? 'Already picked' : 'Tap to choose this box',
+      isMine
+        ? 'Your picked number, open receipt'
+        : box.claimed
+          ? 'Already picked'
+          : state.myPick
+            ? `You already picked number ${state.myPick.number}. No more picks until this round ends.`
+            : 'Tap to choose this box',
     );
 
     const stateLabel = document.createElement('span');
     stateLabel.className = 'tile-state';
-    stateLabel.textContent = isMine ? 'Yours' : box.claimed ? 'Picked' : 'Tap to choose';
+    stateLabel.textContent = isMine
+      ? 'Yours'
+      : box.claimed
+        ? 'Picked'
+        : state.myPick
+          ? 'Pick saved'
+          : 'Tap to choose';
     const visual = document.createElement('span');
     visual.className = 'tile-visual';
     visual.setAttribute('aria-hidden', 'true');
@@ -141,7 +160,10 @@ function handleBoxClick(box, isMine) {
     openReveal(state.myPick);
     return;
   }
-  if (box.claimed) return;
+  if (!window.PickPolicy.canOpenClaimForm(box, state.myPick)) {
+    if (state.myPick) setNotice(pickLimitMessage(state.myPick), 'warning');
+    return;
+  }
   state.selectedBoxId = box.id;
   elements.claimError.hidden = true;
   elements.claimName.value = '';
@@ -178,7 +200,7 @@ async function loadBoxes() {
       elements.roundName.textContent = state.round?.name || 'Current round';
       renderBoxes();
     }
-    setNotice('');
+    setNotice(state.myPick ? pickLimitMessage(state.myPick) : '');
   } catch (error) {
     lastBoxSnapshot = '';
     state.round = null;
@@ -210,8 +232,15 @@ elements.claimForm.addEventListener('submit', async (event) => {
     elements.claimDialog.close();
     renderBoxes();
     openReveal(result.pick);
-    setNotice('');
+    setNotice(pickLimitMessage(result.pick), 'warning');
   } catch (error) {
+    if (error.code === 'ALREADY_PICKED' && error.pick) {
+      state.myPick = error.pick;
+      elements.claimDialog.close();
+      renderBoxes();
+      setNotice(pickLimitMessage(error.pick), 'warning');
+      return;
+    }
     elements.claimError.textContent = error.message;
     elements.claimError.hidden = false;
     if (error.status === 409) await loadBoxes();

@@ -24,7 +24,13 @@ Optional variables for WhatsApp notifications and contact links are listed in `.
 
 ## Deployment
 
-Static pages and assets are in `public/`. Vercel routes `/admin` to the admin page and uses `api/[...route].js` for the API. Set the same environment variables in Vercel before enabling admin or data features.
+Static pages and assets are in `public/`. Vercel routes `/admin` to the admin page and uses `api/[...route].js` for the API.
+
+Required in Vercel: `NEON_DATABASE_URL`, `ADMIN_PASSWORD`, and `SESSION_SECRET`. Keep `SESSION_SECRET` stable across deployments; changing it invalidates existing visitor cookies, so those browsers will no longer be recognized as having their saved pick.
+
+For WhatsApp notifications, also set `BOT_URL`, `BOT_SECRET`, and `ADMIN_WHATSAPP_NUMBER`. On Vercel, `CRON_SECRET` is needed only when an external scheduler is configured to call `/api/cron/notifications`. `SHARE_WHATSAPP_NUMBER` and `DEVELOPER_WHATSAPP_NUMBER` are optional public contact values. `PG_POOL_MAX` is optional tuning (default `5`); do not set `NEON_DATABASE_SSL=disable` in production.
+
+Set values in Vercel’s environment settings, never in GitHub. Use a separate Neon branch for Preview deployments if they should not share live contribution data.
 
 ## Data safety
 
