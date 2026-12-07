@@ -22,8 +22,12 @@ Use **Fix name** for a typo. Use **Release** only when a pick must be undone; th
 
 ## History and notifications
 
-History lists recorded actions and archived rounds. Select **View picks** on an archived round to review its recorded picks. The Notifications tab shows whether each WhatsApp message was sent, is waiting for retry, or failed.
+History lists recorded actions and archived rounds. Select **View picks** on an archived round to review its recorded picks, then use **Restore this round** to make it active again. The current round is archived first and remains in history.
+
+Use **Download full backup** for a manual JSON export of rounds, boxes, picks, notification records, and the audit log. The app forces a backup download before archiving, replacing, or restoring a round. Keep the downloaded file somewhere safe; this export does not restore itself into Neon.
+
+The Notifications tab shows whether each WhatsApp message was sent, is waiting for retry, or failed.
 
 ## Recovery
 
-Round replacement and archiving preserve records in the app. For database-level recovery, use Neon’s backup and restore tools. Confirm a restore target before applying it.
+Round replacement, archiving, and restoring a prior round preserve records in the app. For database-level recovery, use Neon’s restore controls and test against a separate branch before changing the app’s connection. This connected free project currently has six hours of history retention; Neon does not allow daily snapshot schedules for it.

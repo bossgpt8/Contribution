@@ -1,0 +1,1 @@
+- [Neon backup limits](neon-backup-limits.md) — Recheck provider support before promising scheduled snapshots; the linked free project rejected schedule creation and reported six-hour history.

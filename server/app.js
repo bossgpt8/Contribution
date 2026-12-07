@@ -441,6 +441,68 @@ app.post('/api/admin/boxes/range', async (request, response, next) => {
   }
 });
 
+app.get('/api/admin/backup.json', async (_request, response, next) => {
+  if (!pool) return response.status(503).json(databaseSetupError());
+
+  let client;
+  try {
+    client = await pool.connect();
+    await client.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+    const rounds = await client.query(
+      `SELECT id, name, is_active AS "isActive", created_at AS "createdAt",
+              archived_at AS "archivedAt"
+       FROM rounds ORDER BY created_at, id`,
+    );
+    const boxes = await client.query(
+      `SELECT id, round_id AS "roundId", number, display_order AS "displayOrder",
+              current_pick_id AS "currentPickId", created_at AS "createdAt"
+       FROM boxes ORDER BY round_id, display_order, id`,
+    );
+    const picks = await client.query(
+      `SELECT id, round_id AS "roundId", box_id AS "boxId", number,
+              claimer_name AS name, visitor_id AS "visitorId",
+              picked_at AS "pickedAt", updated_at AS "updatedAt",
+              released_at AS "releasedAt"
+       FROM picks ORDER BY picked_at, id`,
+    );
+    const auditLog = await client.query(
+      `SELECT id, actor_type AS "actorType", actor_id AS "actorId", action,
+              subject_id AS "subjectId", before_data AS "beforeData",
+              after_data AS "afterData", created_at AS "createdAt"
+       FROM audit_log ORDER BY id`,
+    );
+    const notifications = await client.query(
+      `SELECT id, pick_id AS "pickId", payload, status, attempts,
+              next_attempt_at AS "nextAttemptAt", locked_at AS "lockedAt",
+              last_error AS "lastError", sent_at AS "sentAt",
+              created_at AS "createdAt"
+       FROM notification_outbox ORDER BY created_at, id`,
+    );
+    await client.query('COMMIT');
+
+    const exportedAt = new Date().toISOString();
+    const timestamp = exportedAt.replace(/[:.]/g, '-');
+    response.set('Content-Disposition', `attachment; filename="jummy-contribution-backup-${timestamp}.json"`);
+    response.json({
+      format: 'jummy-contribution-backup',
+      version: 1,
+      exportedAt,
+      data: {
+        rounds: rounds.rows,
+        boxes: boxes.rows,
+        picks: picks.rows,
+        auditLog: auditLog.rows,
+        notifications: notifications.rows,
+      },
+    });
+  } catch (error) {
+    if (client) await client.query('ROLLBACK').catch(() => {});
+    next(error);
+  } finally {
+    client?.release();
+  }
+});
+
 app.get('/api/admin/picks', async (request, response, next) => {
   try {
     if (!pool) return response.status(503).json(databaseSetupError());
@@ -619,6 +681,66 @@ app.get('/api/admin/rounds/:id', async (request, response, next) => {
       [round.id],
     );
     response.json({ round, picks: picksResult.rows });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post('/api/admin/rounds/:id/restore', async (request, response, next) => {
+  try {
+    if (!pool) return response.status(503).json(databaseSetupError());
+    const restored = await withTransaction(async (client) => {
+      const targetResult = await client.query(
+        `SELECT id, name
+         FROM rounds
+         WHERE id = $1 AND is_active = FALSE
+         FOR UPDATE`,
+        [request.params.id],
+      );
+      const target = targetResult.rows[0];
+      if (!target) return null;
+
+      const activeResult = await client.query(
+        'SELECT id, name FROM rounds WHERE is_active = TRUE FOR UPDATE',
+      );
+      const active = activeResult.rows[0] || null;
+      if (active) {
+        await client.query(
+          'UPDATE rounds SET is_active = FALSE, archived_at = NOW() WHERE id = $1',
+          [active.id],
+        );
+        await client.query(
+          `INSERT INTO audit_log (actor_type, action, subject_id, before_data, after_data)
+           VALUES ('admin', 'round_archived', $1, $2::jsonb, $3::jsonb)`,
+          [
+            active.id,
+            JSON.stringify({ name: active.name, active: true }),
+            JSON.stringify({ archived: true, replacedByRestore: target.id }),
+          ],
+        );
+      }
+
+      await client.query(
+        'UPDATE rounds SET is_active = TRUE, archived_at = NULL WHERE id = $1',
+        [target.id],
+      );
+      await client.query(
+        `INSERT INTO audit_log (actor_type, action, subject_id, before_data, after_data)
+         VALUES ('admin', 'round_restored', $1, $2::jsonb, $3::jsonb)`,
+        [
+          target.id,
+          JSON.stringify({ name: target.name, archived: true }),
+          JSON.stringify({ name: target.name, active: true }),
+        ],
+      );
+      return target;
+    });
+
+    if (!restored) return response.status(404).json({ error: 'ROUND_NOT_FOUND' });
+    response.json({
+      round: restored,
+      message: `${restored.name} is active again. The previous round remains archived in history.`,
+    });
   } catch (error) {
     next(error);
   }

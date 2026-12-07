@@ -28,4 +28,6 @@ Static pages and assets are in `public/`. Vercel routes `/admin` to the admin pa
 
 ## Data safety
 
-Starting a new round archives the previous round, including picks. Archiving does not permanently delete records. No Firebase data is imported or removed. Use Neon’s own backup and restore controls for database-level recovery; the app does not create its own database dumps.
+Starting a new round archives the previous round, including picks. Archiving does not permanently delete records. The admin can download a full JSON export, and the app forces a download before archiving, replacing, or restoring a round. This export is a manual copy, not a scheduled database backup.
+
+Neon owns database-level recovery. The connected free project currently has six hours of history retention, and Neon rejected enabling daily scheduled snapshots for this project. Do not rely on it for daily backups. Daily snapshots require a Neon plan/project configuration that supports backup schedules; confirm any plan change or cost before enabling one. For recovery, use Neon’s restore controls and test against a separate branch before changing the app’s connection.

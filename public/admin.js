@@ -51,6 +51,34 @@ async function request(path, options = {}) {
   return payload;
 }
 
+async function downloadFullBackup() {
+  const response = await fetch('/api/admin/backup.json', {
+    credentials: 'same-origin',
+  });
+  if (!response.ok) {
+    const payload = await response.json().catch(() => ({}));
+    throw new Error(payload.message || 'The backup could not be downloaded.');
+  }
+
+  const blob = await response.blob();
+  const contentDisposition = response.headers.get('content-disposition') || '';
+  const filename = contentDisposition.match(/filename="([^"]+)"/)?.[1]
+    || `jummy-contribution-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
+async function confirmBackupBeforeChange() {
+  await downloadFullBackup();
+  return window.confirm('A full JSON backup download has started. Confirm that you can keep the file before continuing.');
+}
+
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (character) => ({
     '&': '&amp;',
@@ -232,6 +260,7 @@ elements.rangeForm.addEventListener('submit', async (event) => {
     } catch (error) {
       if (error.code === 'CONFIRM_REPLACE_REQUIRED' && mode === 'new') {
         if (!window.confirm('This archives the current round and starts a new one. Existing picks remain in history. Continue?')) return;
+        if (!await confirmBackupBeforeChange()) return;
         mode = 'replace';
         result = await request('/api/admin/boxes/range', {
           method: 'POST',
@@ -262,12 +291,22 @@ document.getElementById('archive-button').addEventListener('click', async () => 
   const confirmed = window.confirm('Archive the active round? Its picks and history will be kept for review. This does not permanently delete data.');
   if (!confirmed) return;
   try {
+    if (!await confirmBackupBeforeChange()) return;
     const result = await request('/api/admin/boxes/range', {
       method: 'POST',
       body: JSON.stringify({ mode: 'delete' }),
     });
     setFeedback(result.message, 'success');
     await loadOverview();
+  } catch (error) {
+    setFeedback(error.message, 'error');
+  }
+});
+
+document.getElementById('backup-button').addEventListener('click', async () => {
+  try {
+    await downloadFullBackup();
+    setFeedback('Full backup download started. Store the file somewhere safe.', 'success');
   } catch (error) {
     setFeedback(error.message, 'error');
   }
@@ -363,6 +402,7 @@ function titleForAction(action) {
     boxes_added: 'Numbers added',
     boxes_created: 'New range created',
     round_archived: 'Round archived',
+    round_restored: 'Round restored',
   };
   return titles[action] || action.replaceAll('_', ' ');
 }
@@ -419,6 +459,9 @@ elements.archivedRounds.addEventListener('click', async (event) => {
   try {
     const data = await request(`/api/admin/rounds/${encodeURIComponent(button.dataset.viewRound)}`);
     document.getElementById('archived-round-title').textContent = `${data.round.name} · archived ${formatDate(data.round.archivedAt)}`;
+    const restoreButton = document.getElementById('restore-round-button');
+    restoreButton.dataset.roundId = data.round.id;
+    restoreButton.hidden = false;
     const list = document.getElementById('archived-round-picks');
     list.replaceChildren();
     if (!data.picks.length) {
@@ -431,6 +474,24 @@ elements.archivedRounds.addEventListener('click', async (event) => {
       }
     }
     document.getElementById('archived-round-detail').hidden = false;
+  } catch (error) {
+    setFeedback(error.message, 'error');
+  }
+});
+
+document.getElementById('restore-round-button').addEventListener('click', async (event) => {
+  const roundId = event.currentTarget.dataset.roundId;
+  if (!roundId) return;
+  if (!window.confirm('Restore this archived round? The current round, if any, will be archived first.')) return;
+  try {
+    if (!await confirmBackupBeforeChange()) return;
+    const result = await request(`/api/admin/rounds/${encodeURIComponent(roundId)}/restore`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+    setFeedback(result.message, 'success');
+    await loadOverview();
+    await loadHistory();
   } catch (error) {
     setFeedback(error.message, 'error');
   }

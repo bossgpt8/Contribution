@@ -36,6 +36,9 @@ test('database-dependent public API fails explicitly while Neon is not configure
 });
 
 test('admin login uses a signed server-side cookie', async () => {
+  const unauthenticatedBackup = await fetch(`${baseUrl}/api/admin/backup.json`);
+  assert.equal(unauthenticatedBackup.status, 401);
+
   const badLogin = await fetch(`${baseUrl}/api/admin/login`, {
     method: 'POST',
     headers: {
@@ -63,4 +66,17 @@ test('admin login uses a signed server-side cookie', async () => {
   });
   assert.equal(overview.status, 503);
   assert.equal((await overview.json()).error, 'DATABASE_NOT_CONFIGURED');
+
+  const backup = await fetch(`${baseUrl}/api/admin/backup.json`, {
+    headers: { cookie: setCookie.split(';')[0] },
+  });
+  assert.equal(backup.status, 503);
+  assert.equal((await backup.json()).error, 'DATABASE_NOT_CONFIGURED');
+
+  const unauthenticatedRestore = await fetch(`${baseUrl}/api/admin/rounds/00000000-0000-4000-8000-000000000000/restore`, {
+    method: 'POST',
+    headers: { origin: baseUrl, 'content-type': 'application/json' },
+    body: JSON.stringify({}),
+  });
+  assert.equal(unauthenticatedRestore.status, 401);
 });

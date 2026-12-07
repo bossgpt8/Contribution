@@ -679,6 +679,13 @@ select:focus-visible {
   text-align: center;
 }
 
+.screenshot-tip {
+  margin: 12px 0 0;
+  color: rgba(242, 245, 255, 0.54);
+  font-size: 0.73rem;
+  text-align: center;
+}
+
 .reveal-actions {
   display: grid;
   gap: 9px;
