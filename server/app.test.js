@@ -42,11 +42,17 @@ test('public and admin pages are served', async () => {
   assert.match(adminHtml, /class="button button-light" type="submit" data-mode="add">Add to current round/);
   assert.match(adminHtml, /class="button button-primary" type="submit" data-mode="new">Create a new round/);
   assert.match(adminHtml, /id="pause-round-button"/);
+  assert.match(adminHtml, /id="admin-modal"/);
+  assert.match(adminHtml, /id="admin-modal-title"/);
+  assert.match(adminHtml, /id="admin-modal-error" role="alert"/);
   assert.match(publicHtml, /id="paused-state"/);
 
   const adminScript = await fetch(`${baseUrl}/admin.js`);
   assert.equal(adminScript.status, 200);
-  assert.match(await adminScript.text(), /data-delete-round/);
+  const adminScriptText = await adminScript.text();
+  assert.match(adminScriptText, /data-delete-round/);
+  assert.match(adminScriptText, /openAdminModal/);
+  assert.doesNotMatch(adminScriptText, /window\.(?:alert|confirm|prompt)\s*\(/);
 });
 
 test('database-dependent public API fails explicitly while Neon is not configured', async () => {

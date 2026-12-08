@@ -199,5 +199,24 @@
       <p>© 2026 Israel Tech. All rights reserved. · Operated by Jummy</p>
     </footer>
   </main>
+
+  <dialog class="admin-modal" id="admin-modal" aria-labelledby="admin-modal-title" aria-describedby="admin-modal-copy">
+    <form class="admin-modal-card" id="admin-modal-form" novalidate>
+      <span class="admin-modal-mark" aria-hidden="true"></span>
+      <p class="eyebrow" id="admin-modal-eyebrow">Review this action</p>
+      <h2 id="admin-modal-title"></h2>
+      <p class="admin-modal-copy" id="admin-modal-copy"></p>
+      <label class="admin-modal-field" id="admin-modal-field" hidden>
+        <span class="field-label" id="admin-modal-input-label"></span>
+        <input class="text-input" id="admin-modal-input" type="text" autocomplete="off" aria-describedby="admin-modal-input-hint admin-modal-error">
+        <span class="admin-modal-hint" id="admin-modal-input-hint"></span>
+        <span class="admin-modal-error" id="admin-modal-error" role="alert" hidden></span>
+      </label>
+      <div class="admin-modal-actions">
+        <button class="button button-light" id="admin-modal-cancel" type="button">Cancel</button>
+        <button class="button button-primary" id="admin-modal-confirm" type="submit">Continue</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

@@ -1397,6 +1397,145 @@ select:focus-visible {
   }
 }
 
+/* Admin confirmations: a calm, deliberate checkpoint for consequential work. */
+.admin-modal {
+  width: min(100% - 28px, 480px);
+  max-width: 480px;
+  max-height: min(90dvh, 760px);
+  padding: 0;
+  overflow: auto;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: 22px;
+  box-shadow: 0 28px 90px rgba(14, 31, 63, 0.28);
+}
+
+.admin-modal::backdrop {
+  background: rgba(17, 31, 57, 0.56);
+  backdrop-filter: blur(5px);
+}
+
+.admin-modal-card {
+  position: relative;
+  padding: clamp(25px, 6vw, 36px);
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(231, 238, 251, 0.74), transparent 55%),
+    var(--paper);
+  border: 1px solid rgba(223, 229, 240, 0.95);
+  border-radius: inherit;
+}
+
+.admin-modal-mark {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 20px;
+  place-items: center;
+  color: var(--blue);
+  background: var(--blue-soft);
+  border: 1px solid #d8e3f4;
+  border-radius: 14px;
+}
+
+.admin-modal-mark::before {
+  width: 10px;
+  height: 10px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  content: "";
+}
+
+.admin-modal[data-tone="danger"] .admin-modal-mark {
+  color: var(--red);
+  background: var(--red-soft);
+  border-color: #f0d5d2;
+}
+
+.admin-modal[data-tone="danger"] .admin-modal-mark::before {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-top: 2px solid currentColor;
+  border-radius: 0;
+  transform: rotate(45deg);
+}
+
+.admin-modal h2 {
+  margin: 0;
+  color: var(--blue-dark);
+  font-size: clamp(1.45rem, 5vw, 1.8rem);
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+}
+
+.admin-modal-copy {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.93rem;
+  line-height: 1.6;
+}
+
+.admin-modal-field {
+  display: block;
+  margin-top: 22px;
+}
+
+.admin-modal-hint {
+  display: block;
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.admin-modal-error {
+  display: block;
+  margin-top: 7px;
+  color: var(--red);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.admin-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap-reverse;
+  gap: 10px;
+  margin-top: 27px;
+}
+
+.admin-modal[data-tone="danger"] #admin-modal-confirm {
+  color: #fff;
+  background: var(--red);
+  box-shadow: 0 6px 14px rgba(167, 67, 67, 0.15);
+}
+
+.admin-modal[data-tone="danger"] #admin-modal-confirm:hover:not(:disabled) {
+  background: #873434;
+}
+
+.admin-modal:focus {
+  outline: none;
+}
+
+@media (max-width: 480px) {
+  .admin-modal {
+    width: calc(100% - 22px);
+    margin: auto;
+    border-radius: 18px;
+  }
+
+  .admin-modal-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .admin-modal-actions .button {
+    width: 100%;
+  }
+}
+
 @media (max-width: 520px) {
   .your-pick-panel {
     align-items: stretch;

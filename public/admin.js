@@ -34,6 +34,132 @@ const elements = {
 
 let pickSearchTimer = null;
 let activeBoxCount = 0;
+const adminModal = document.getElementById('admin-modal');
+const adminModalForm = document.getElementById('admin-modal-form');
+const adminModalTitle = document.getElementById('admin-modal-title');
+const adminModalCopy = document.getElementById('admin-modal-copy');
+const adminModalField = document.getElementById('admin-modal-field');
+const adminModalInput = document.getElementById('admin-modal-input');
+const adminModalError = document.getElementById('admin-modal-error');
+let adminModalResolve = null;
+let adminModalTrigger = null;
+
+function finishAdminModal(value) {
+  if (!adminModalResolve) return;
+  const resolve = adminModalResolve;
+  const trigger = adminModalTrigger;
+  adminModalResolve = null;
+  adminModalTrigger = null;
+  adminModal.close();
+  resolve(value);
+  if (trigger?.isConnected) trigger.focus();
+}
+
+function openAdminModal({
+  title,
+  copy,
+  confirmLabel = 'Continue',
+  cancelLabel = 'Cancel',
+  tone = 'neutral',
+  inputLabel = '',
+  inputValue = '',
+  inputHint = '',
+  inputExpected = '',
+  inputMismatchText = 'That value does not match. Check it and try again.',
+  eyebrow = 'Review this action',
+}) {
+  return new Promise((resolve) => {
+    adminModalResolve = resolve;
+    adminModalTrigger = document.activeElement;
+    adminModal.dataset.tone = tone;
+    document.getElementById('admin-modal-eyebrow').textContent = eyebrow;
+    adminModalTitle.textContent = title;
+    adminModalCopy.textContent = copy;
+    document.getElementById('admin-modal-confirm').textContent = confirmLabel;
+    document.getElementById('admin-modal-cancel').textContent = cancelLabel;
+    adminModalField.hidden = !inputLabel;
+    adminModalInput.value = inputValue;
+    adminModalInput.required = Boolean(inputLabel);
+    document.getElementById('admin-modal-input-label').textContent = inputLabel;
+    document.getElementById('admin-modal-input-hint').textContent = inputHint;
+    adminModalError.textContent = '';
+    adminModalError.hidden = true;
+    adminModalInput.removeAttribute('aria-invalid');
+    if (inputExpected) {
+      adminModalInput.dataset.expectedValue = inputExpected;
+      adminModalInput.dataset.mismatchText = inputMismatchText;
+    } else {
+      delete adminModalInput.dataset.expectedValue;
+      delete adminModalInput.dataset.mismatchText;
+    }
+    adminModal.showModal();
+    if (inputLabel) {
+      adminModalInput.focus();
+      adminModalInput.select();
+    } else {
+      document.getElementById('admin-modal-cancel').focus();
+    }
+  });
+}
+
+function confirmInModal(options) {
+  return openAdminModal(options).then((value) => value === true);
+}
+
+function promptInModal(options) {
+  return openAdminModal(options).then((value) => typeof value === 'string' ? value : null);
+}
+
+adminModalForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (adminModalField.hidden) {
+    finishAdminModal(true);
+  } else if (!adminModalInput.value.trim()) {
+    adminModalInput.focus();
+    adminModalInput.setAttribute('aria-invalid', 'true');
+    adminModalError.textContent = 'Enter a value to continue.';
+    adminModalError.hidden = false;
+  } else if (
+    adminModalInput.dataset.expectedValue
+    && adminModalInput.value !== adminModalInput.dataset.expectedValue
+  ) {
+    adminModalInput.focus();
+    adminModalInput.setAttribute('aria-invalid', 'true');
+    adminModalError.textContent = adminModalInput.dataset.mismatchText;
+    adminModalError.hidden = false;
+  } else {
+    finishAdminModal(adminModalInput.value);
+  }
+});
+
+adminModalInput.addEventListener('input', () => {
+  adminModalInput.removeAttribute('aria-invalid');
+  adminModalError.textContent = '';
+  adminModalError.hidden = true;
+});
+
+document.getElementById('admin-modal-cancel').addEventListener('click', () => finishAdminModal(null));
+adminModal.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  finishAdminModal(null);
+});
+adminModal.addEventListener('click', (event) => {
+  if (event.target === adminModal) finishAdminModal(null);
+});
+adminModal.addEventListener('keydown', (event) => {
+  if (event.key !== 'Tab') return;
+  const focusable = [...adminModal.querySelectorAll('button:not([disabled]), input:not([disabled])')]
+    .filter((element) => !element.closest('[hidden]'));
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (event.shiftKey && document.activeElement === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && document.activeElement === last) {
+    event.preventDefault();
+    first.focus();
+  }
+});
 
 function setPasswordVisibility(visible) {
   elements.loginPassword.type = visible ? 'text' : 'password';
@@ -93,7 +219,13 @@ async function downloadFullBackup() {
 
 async function confirmBackupBeforeChange() {
   await downloadFullBackup();
-  return window.confirm('A full JSON backup download has started. Confirm that you can keep the file before continuing.');
+  return confirmInModal({
+    title: 'Keep your backup safe',
+    copy: 'A full JSON backup download has started. Confirm that you can keep the file before continuing.',
+    confirmLabel: 'I have the backup',
+    cancelLabel: 'Cancel change',
+    eyebrow: 'Backup checkpoint',
+  });
 }
 
 function escapeHtml(value) {
@@ -273,8 +405,14 @@ elements.rangeForm.addEventListener('submit', async (event) => {
     skipNumbers: elements.rangeForm.elements.skipNumbers.value,
     roundName: elements.rangeForm.elements.roundName.value.trim(),
   };
-  if (mode === 'add' && !activeBoxCount && !window.confirm('There is no active round. Create the first round with this range?')) {
-    return;
+  if (mode === 'add' && !activeBoxCount) {
+    const confirmed = await confirmInModal({
+      title: 'Create the first round?',
+      copy: 'There is no active round. This range will become the first set of contribution numbers.',
+      confirmLabel: 'Create first round',
+      eyebrow: 'New round',
+    });
+    if (!confirmed) return;
   }
 
   submitter.disabled = true;
@@ -287,7 +425,14 @@ elements.rangeForm.addEventListener('submit', async (event) => {
       });
     } catch (error) {
       if (error.code === 'CONFIRM_REPLACE_REQUIRED' && mode === 'new') {
-        if (!window.confirm('This archives the current round and starts a new one. Existing picks remain in history. Continue?')) return;
+        const confirmed = await confirmInModal({
+          title: 'Replace the current round?',
+          copy: 'The current round will be archived and a new one will start. Existing picks remain in history.',
+          confirmLabel: 'Review backup',
+          tone: 'danger',
+          eyebrow: 'Replace round',
+        });
+        if (!confirmed) return;
         if (!await confirmBackupBeforeChange()) return;
         mode = 'replace';
         result = await request('/api/admin/boxes/range', {
@@ -316,7 +461,13 @@ document.getElementById('archive-button').addEventListener('click', async () => 
     setFeedback('There is no active round to archive.');
     return;
   }
-  const confirmed = window.confirm('Archive the active round? Its picks and history will be kept for review. This does not permanently delete data.');
+  const confirmed = await confirmInModal({
+    title: 'Archive the active round?',
+    copy: 'Its picks and history will be kept for review. This does not permanently delete data.',
+    confirmLabel: 'Review backup',
+    tone: 'danger',
+    eyebrow: 'Archive round',
+  });
   if (!confirmed) return;
   try {
     if (!await confirmBackupBeforeChange()) return;
@@ -406,7 +557,14 @@ elements.picksBody.addEventListener('click', async (event) => {
   if (!button) return;
   const id = button.dataset.id;
   if (button.dataset.action === 'edit') {
-    const name = window.prompt('Correct the name for this pick:', button.dataset.name);
+    const name = await promptInModal({
+      title: 'Correct pick name',
+      copy: 'Update the name attached to this contribution. The correction will be recorded in history.',
+      confirmLabel: 'Save correction',
+      inputLabel: 'Correct name',
+      inputValue: button.dataset.name,
+      eyebrow: 'Pick details',
+    });
     if (name === null || !name.trim()) return;
     try {
       await request(`/api/admin/picks/${encodeURIComponent(id)}`, {
@@ -420,7 +578,13 @@ elements.picksBody.addEventListener('click', async (event) => {
     }
   }
   if (button.dataset.action === 'release') {
-    const confirmed = window.confirm(`Release number ${button.dataset.number}? The original pick will remain in history, and the box becomes available again.`);
+    const confirmed = await confirmInModal({
+      title: `Release number ${button.dataset.number}?`,
+      copy: 'The original pick will remain in history, and this box will become available again.',
+      confirmLabel: 'Release number',
+      tone: 'danger',
+      eyebrow: 'Release pick',
+    });
     if (!confirmed) return;
     try {
       await request(`/api/admin/picks/${encodeURIComponent(id)}/release`, { method: 'POST' });
@@ -548,7 +712,13 @@ elements.archivedRounds.addEventListener('click', async (event) => {
 document.getElementById('restore-round-button').addEventListener('click', async (event) => {
   const roundId = event.currentTarget.dataset.roundId;
   if (!roundId) return;
-  if (!window.confirm('Restore this archived round? The current round, if any, will be archived first.')) return;
+  if (!await confirmInModal({
+    title: 'Restore this archived round?',
+    copy: 'The current round, if any, will be archived first. The archived round and its picks will become active again.',
+    confirmLabel: 'Review backup',
+    tone: 'danger',
+    eyebrow: 'Restore round',
+  })) return;
   try {
     if (!await confirmBackupBeforeChange()) return;
     const result = await request(`/api/admin/rounds/${encodeURIComponent(roundId)}/restore`, {
@@ -568,18 +738,27 @@ async function deleteArchivedRound(button) {
   const roundName = button.dataset.roundName;
   if (!roundId || !roundName) return;
 
-  const confirmed = window.confirm(
-    `Permanently delete "${roundName}" and all its boxes, picks, and notification records? This cannot be undone in the app.`,
-  );
+  const confirmed = await confirmInModal({
+    title: 'Permanently delete this round?',
+    copy: `“${roundName}” and all its boxes, picks, and notification records will be permanently deleted. This cannot be undone in the app.`,
+    confirmLabel: 'Continue to backup',
+    tone: 'danger',
+    eyebrow: 'Permanent deletion',
+  });
   if (!confirmed || !await confirmBackupBeforeChange()) return;
 
-  const typedName = window.prompt(
-    `Type the round name exactly to confirm permanent deletion:\n${roundName}`,
-  );
-  if (typedName !== roundName) {
-    setFeedback('Deletion cancelled because the round name did not match.', 'error');
-    return;
-  }
+  const typedName = await promptInModal({
+    title: 'Confirm the round name',
+    copy: 'For an additional safeguard, type the archived round name exactly as shown below.',
+    confirmLabel: 'Delete permanently',
+    tone: 'danger',
+    eyebrow: 'Final confirmation',
+    inputLabel: 'Round name',
+    inputHint: `Enter exactly: ${roundName}`,
+    inputExpected: roundName,
+    inputMismatchText: 'That name is not an exact match. Check the round name and try again.',
+  });
+  if (typedName === null) return;
 
   button.disabled = true;
   try {
