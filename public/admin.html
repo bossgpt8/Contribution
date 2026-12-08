@@ -99,8 +99,12 @@
           <div class="range-actions">
             <button class="button button-light" type="submit" data-mode="add">Add to current round</button>
             <button class="button button-primary" type="submit" data-mode="new">Create a new round</button>
+            <button class="button button-light" id="pause-round-button" type="button" hidden>Pause public board</button>
             <button class="button button-danger-quiet" id="archive-button" type="button">Archive current round</button>
           </div>
+          <p class="pause-round-status" id="pause-round-status" role="status" hidden>
+            The public board is hidden and visitors cannot pick. Existing picks are preserved.
+          </p>
         </form>
         <p class="form-error" id="range-error" role="alert" hidden></p>
         <p class="success-message" id="range-success" role="status" hidden></p>

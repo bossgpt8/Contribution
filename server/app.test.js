@@ -41,6 +41,8 @@ test('public and admin pages are served', async () => {
   assert.match(adminHtml, /round-delete-hint/);
   assert.match(adminHtml, /class="button button-light" type="submit" data-mode="add">Add to current round/);
   assert.match(adminHtml, /class="button button-primary" type="submit" data-mode="new">Create a new round/);
+  assert.match(adminHtml, /id="pause-round-button"/);
+  assert.match(publicHtml, /id="paused-state"/);
 
   const adminScript = await fetch(`${baseUrl}/admin.js`);
   assert.equal(adminScript.status, 200);
@@ -86,13 +88,44 @@ test('admin login uses a signed server-side cookie', async () => {
   assert.equal(overview.status, 503);
   assert.equal((await overview.json()).error, 'DATABASE_NOT_CONFIGURED');
 
+  const roundId = '00000000-0000-4000-8000-000000000000';
+  const unauthenticatedPause = await fetch(`${baseUrl}/api/admin/rounds/${roundId}`, {
+    method: 'PATCH',
+    headers: { origin: baseUrl, 'content-type': 'application/json' },
+    body: JSON.stringify({ isPaused: true }),
+  });
+  assert.equal(unauthenticatedPause.status, 401);
+
+  const invalidPause = await fetch(`${baseUrl}/api/admin/rounds/${roundId}`, {
+    method: 'PATCH',
+    headers: {
+      cookie: setCookie.split(';')[0],
+      origin: baseUrl,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ isPaused: 'yes' }),
+  });
+  assert.equal(invalidPause.status, 400);
+  assert.equal((await invalidPause.json()).error, 'INVALID_PAUSE_STATE');
+
+  const pauseWithoutDatabase = await fetch(`${baseUrl}/api/admin/rounds/${roundId}`, {
+    method: 'PATCH',
+    headers: {
+      cookie: setCookie.split(';')[0],
+      origin: baseUrl,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ isPaused: true }),
+  });
+  assert.equal(pauseWithoutDatabase.status, 503);
+  assert.equal((await pauseWithoutDatabase.json()).error, 'DATABASE_NOT_CONFIGURED');
+
   const backup = await fetch(`${baseUrl}/api/admin/backup.json`, {
     headers: { cookie: setCookie.split(';')[0] },
   });
   assert.equal(backup.status, 503);
   assert.equal((await backup.json()).error, 'DATABASE_NOT_CONFIGURED');
 
-  const roundId = '00000000-0000-4000-8000-000000000000';
   const deletionWithoutBackup = await fetch(`${baseUrl}/api/admin/rounds/${roundId}`, {
     method: 'DELETE',
     headers: {

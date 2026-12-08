@@ -7,6 +7,7 @@ const { pool, pingDatabase, withTransaction } = require('./db');
 const { mapActiveBoxesResponse } = require('./box-response');
 const { processNotificationQueue } = require('./notifications');
 const { permanentlyDeleteArchivedRound } = require('./round-deletion');
+const { assertRoundNotPaused, setRoundPaused } = require('./round-pause');
 const { createNumberRange, secureShuffle } = require('./ranges');
 const {
   adminSession,
@@ -126,6 +127,7 @@ app.get('/api/boxes', async (request, response, next) => {
     const result = await pool.query(
       `SELECT r.id AS round_id,
               r.name AS round_name,
+               COALESCE((to_jsonb(r)->>'is_paused')::boolean, FALSE) AS is_paused,
               b.id AS box_id,
               (current_pick.id IS NOT NULL) AS claimed,
               visitor_pick.id AS pick_id,
@@ -167,7 +169,11 @@ app.post('/api/claim', async (request, response, next) => {
 
     const pick = await withTransaction(async (client) => {
       const roundResult = await client.query(
-        'SELECT id, name FROM rounds WHERE is_active = TRUE LIMIT 1',
+        `SELECT r.id, r.name,
+                COALESCE((to_jsonb(r)->>'is_paused')::boolean, FALSE) AS is_paused
+         FROM rounds AS r
+         WHERE r.is_active = TRUE
+         FOR UPDATE`,
       );
       const round = roundResult.rows[0];
       if (!round) {
@@ -175,6 +181,7 @@ app.post('/api/claim', async (request, response, next) => {
         error.status = 409;
         throw error;
       }
+      assertRoundNotPaused(round);
 
       const existing = await client.query(
         `SELECT p.id, p.box_id, p.number, p.claimer_name, p.picked_at, r.name AS round_name
@@ -271,8 +278,9 @@ app.get('/api/admin/overview', async (_request, response, next) => {
   try {
     if (!pool) return response.status(503).json(databaseSetupError());
     const activeResult = await pool.query(
-      `SELECT id, name, created_at
-       FROM rounds WHERE is_active = TRUE LIMIT 1`,
+      `SELECT r.id, r.name, r.created_at,
+              COALESCE((to_jsonb(r)->>'is_paused')::boolean, FALSE) AS "isPaused"
+       FROM rounds AS r WHERE r.is_active = TRUE LIMIT 1`,
     );
     const round = activeResult.rows[0] || null;
     if (!round) return response.json({ round: null, boxes: [], picks: [], pickedCount: 0, totalCount: 0 });
@@ -303,6 +311,44 @@ app.get('/api/admin/overview', async (_request, response, next) => {
       totalCount: boxes.length,
     });
   } catch (error) {
+    next(error);
+  }
+});
+
+app.patch('/api/admin/rounds/:id', async (request, response, next) => {
+  const roundId = request.params.id;
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(roundId)) {
+    return response.status(400).json({ error: 'INVALID_ROUND_ID', message: 'Choose a valid active round.' });
+  }
+  if (typeof request.body?.isPaused !== 'boolean') {
+    return response.status(400).json({ error: 'INVALID_PAUSE_STATE', message: 'Choose whether to pause or resume the round.' });
+  }
+  if (!pool) return response.status(503).json(databaseSetupError());
+
+  try {
+    const isPaused = request.body.isPaused;
+    const result = await withTransaction((client) => setRoundPaused(client, roundId, isPaused));
+
+    if (result.error === 'ROUND_NOT_FOUND') {
+      return response.status(404).json({ error: result.error, message: 'The round was not found.' });
+    }
+    if (result.error === 'ROUND_NOT_ACTIVE') {
+      return response.status(409).json({ error: result.error, message: 'Only the active round can be paused or resumed.' });
+    }
+
+    response.json({
+      round: result.round,
+      message: result.round.isPaused
+        ? 'The public board is paused. Existing picks are saved.'
+        : 'The public board is visible again. Visitors can pick from available boxes.',
+    });
+  } catch (error) {
+    if (error.code === '42703') {
+      return response.status(503).json({
+        error: 'PAUSE_MIGRATION_REQUIRED',
+        message: 'The Neon database needs the pause update before this round can be paused or resumed.',
+      });
+    }
     next(error);
   }
 });
@@ -878,6 +924,12 @@ app.use('/api', (error, _request, response, _next) => {
       error: error.code,
       message: error.message,
       pick: error.pick,
+    });
+  }
+  if (error.code === 'ROUND_PAUSED') {
+    return response.status(409).json({
+      error: error.code,
+      message: error.message,
     });
   }
   const status = Number.isInteger(error.status) ? error.status : 500;

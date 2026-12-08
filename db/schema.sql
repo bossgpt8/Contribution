@@ -2,6 +2,7 @@ CREATE TABLE IF NOT EXISTS rounds (
   id UUID PRIMARY KEY,
   name TEXT NOT NULL DEFAULT 'Contribution round',
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  is_paused BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   archived_at TIMESTAMPTZ
 );

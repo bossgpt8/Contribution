@@ -13,6 +13,8 @@ const elements = {
   rangePreview: document.getElementById('range-preview'),
   rangeError: document.getElementById('range-error'),
   rangeSuccess: document.getElementById('range-success'),
+  pauseButton: document.getElementById('pause-round-button'),
+  pauseStatus: document.getElementById('pause-round-status'),
   summaryPicked: document.getElementById('summary-picked'),
   summaryLeft: document.getElementById('summary-left'),
   summaryTotal: document.getElementById('summary-total'),
@@ -187,11 +189,20 @@ document.getElementById('logout-button').addEventListener('click', async () => {
 function renderOverview(data) {
   const boxes = data.boxes || [];
   const picks = data.picks || [];
+  const round = data.round || null;
   activeBoxCount = boxes.length;
   elements.summaryPicked.textContent = String(picks.length);
   elements.summaryLeft.textContent = String(boxes.length - picks.length);
   elements.summaryTotal.textContent = String(boxes.length);
-  elements.summaryRound.textContent = data.round?.name || 'No active round';
+  elements.summaryRound.textContent = round
+    ? `${round.name}${round.isPaused ? ' · Paused' : ''}`
+    : 'No active round';
+  elements.pauseButton.hidden = !round;
+  elements.pauseButton.disabled = !round;
+  elements.pauseButton.dataset.roundId = round?.id || '';
+  elements.pauseButton.dataset.isPaused = String(Boolean(round?.isPaused));
+  elements.pauseButton.textContent = round?.isPaused ? 'Resume public board' : 'Pause public board';
+  elements.pauseStatus.hidden = !round?.isPaused;
   elements.boxesBody.replaceChildren();
   elements.boxesEmpty.hidden = boxes.length > 0;
 
@@ -320,6 +331,29 @@ document.getElementById('archive-button').addEventListener('click', async () => 
   }
 });
 
+elements.pauseButton.addEventListener('click', async () => {
+  const roundId = elements.pauseButton.dataset.roundId;
+  if (!roundId) {
+    setFeedback('There is no active round to pause or resume.');
+    return;
+  }
+
+  const isPaused = elements.pauseButton.dataset.isPaused === 'true';
+  elements.pauseButton.disabled = true;
+  try {
+    const result = await request(`/api/admin/rounds/${encodeURIComponent(roundId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isPaused: !isPaused }),
+    });
+    setFeedback(result.message, 'success');
+    await loadOverview();
+  } catch (error) {
+    setFeedback(error.message, 'error');
+  } finally {
+    elements.pauseButton.disabled = false;
+  }
+});
+
 document.getElementById('backup-button').addEventListener('click', async () => {
   try {
     await downloadFullBackup();
@@ -419,6 +453,8 @@ function titleForAction(action) {
     boxes_added: 'Numbers added',
     boxes_created: 'New range created',
     round_archived: 'Round archived',
+    round_paused: 'Public board paused',
+    round_resumed: 'Public board resumed',
     round_deleted: 'Round permanently deleted',
     round_restored: 'Round restored',
   };

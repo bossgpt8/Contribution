@@ -10,6 +10,8 @@ Enter the first and last number. You can list numbers to skip, separated by comm
 
 - **Add to current round** keeps existing boxes and skips duplicate numbers.
 - **Create a new round** asks for confirmation when a round is active. The old round is archived.
+- **Pause public board** hides the boxes and blocks new picks while preserving existing picks. Visitors see a pause notice until you resume the round.
+- **Resume public board** makes the same round and its available boxes visible again.
 - **Archive current round** closes the round without permanently deleting its boxes, picks, or history.
 - **Delete round permanently** is available for archived rounds. It requires a full backup download, confirmation, and typing the round name. It removes the round’s boxes, picks, and notification records from the app; its audit entry remains.
 

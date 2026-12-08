@@ -9,7 +9,22 @@ function mapActiveBoxesResponse(rows) {
     };
   }
 
-  const { round_id: roundId, round_name: roundName } = rows[0];
+  const {
+    round_id: roundId,
+    round_name: roundName,
+    is_paused: isPaused,
+  } = rows[0];
+  const round = { id: roundId, name: roundName, isPaused: Boolean(isPaused) };
+  if (round.isPaused) {
+    return {
+      round,
+      boxes: [],
+      pickedCount: 0,
+      totalCount: 0,
+      myPick: null,
+    };
+  }
+
   const boxes = rows
     .filter((row) => row.box_id)
     .map((row) => ({ id: row.box_id, claimed: row.claimed }));
@@ -26,7 +41,7 @@ function mapActiveBoxesResponse(rows) {
     : null;
 
   return {
-    round: { id: roundId, name: roundName },
+    round,
     boxes,
     pickedCount: boxes.filter((box) => box.claimed).length,
     totalCount: boxes.length,

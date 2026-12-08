@@ -14,6 +14,7 @@ const elements = {
   grid: document.getElementById('box-grid'),
   loading: document.getElementById('boxes-loading'),
   empty: document.getElementById('empty-state'),
+  pausedState: document.getElementById('paused-state'),
   notice: document.getElementById('notice'),
   roundName: document.getElementById('round-name'),
   roundStatus: document.getElementById('round-status'),
@@ -81,17 +82,25 @@ function updateProgress() {
   const total = state.boxes.length;
   const picked = state.boxes.filter((box) => box.claimed).length;
   const percentage = total ? Math.round((picked / total) * 100) : 0;
-  elements.roundStatus.textContent = total ? `${total} ${total === 1 ? 'box' : 'boxes'}` : 'No boxes yet';
-  elements.progressCopy.textContent = total
-    ? progressText(picked, total)
-    : 'The next contribution round will appear here.';
+  const isPaused = Boolean(state.round?.isPaused);
+  elements.roundStatus.textContent = isPaused
+    ? 'Paused'
+    : total
+      ? `${total} ${total === 1 ? 'box' : 'boxes'}`
+      : 'No boxes yet';
+  elements.progressCopy.textContent = isPaused
+    ? 'Picking is paused. Existing picks remain saved.'
+    : total
+      ? progressText(picked, total)
+      : 'The next contribution round will appear here.';
   elements.progressFill.style.width = `${percentage}%`;
   elements.progress.setAttribute('aria-valuenow', String(percentage));
   elements.grid.style.setProperty('--grid-columns', String(columnsFor(total)));
-  elements.empty.hidden = total > 0;
-  elements.grid.hidden = total === 0;
+  elements.pausedState.hidden = !isPaused;
+  elements.empty.hidden = total > 0 || isPaused;
+  elements.grid.hidden = total === 0 || isPaused;
 
-  if (state.myPick) {
+  if (state.myPick && !isPaused) {
     elements.yourPanel.hidden = false;
     elements.yourCopy.textContent = pickLimitMessage(state.myPick);
   } else {
