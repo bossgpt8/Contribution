@@ -78,15 +78,53 @@
           <p class="muted-copy">Numbers are shuffled once when created and stay fixed after a pick.</p>
         </div>
         <p class="round-delete-hint">To delete permanently: archive the round, open History, then tap Delete permanently beside it.</p>
-        <form class="range-form" id="range-form">
+        <form class="range-form" id="range-form" novalidate>
           <label class="field">
             <span class="field-label">From</span>
-            <input class="text-input" name="from" type="number" min="1" max="1000000" required>
+            <select class="text-input" name="from" required>
+              <option value="" selected disabled>Choose a number</option>
+            </select>
           </label>
           <label class="field">
             <span class="field-label">To</span>
-            <input class="text-input" name="to" type="number" min="1" max="1000000" required>
+            <select class="text-input" name="to" required>
+              <option value="" selected disabled>Choose a number</option>
+            </select>
           </label>
+          <div class="repeat-controls field-wide">
+            <label class="repeat-toggle" for="repeat-numbers">
+              <span class="repeat-toggle-copy">
+                <strong>Repeat numbers</strong>
+                <span>Create separate boxes with the same number.</span>
+              </span>
+              <input class="repeat-toggle-input" id="repeat-numbers" name="repeatNumbers" type="checkbox">
+              <span class="repeat-toggle-track" aria-hidden="true"></span>
+            </label>
+            <label class="field repeat-count-field" id="repeat-count-field" hidden>
+              <span class="field-label">Copies per number</span>
+              <select class="text-input" name="repeatCount" id="repeat-count">
+                <option value="2" selected>2 times</option>
+                <option value="3">3 times</option>
+                <option value="4">4 times</option>
+                <option value="5">5 times</option>
+                <option value="6">6 times</option>
+                <option value="7">7 times</option>
+                <option value="8">8 times</option>
+                <option value="9">9 times</option>
+                <option value="10">10 times</option>
+                <option value="11">11 times</option>
+                <option value="12">12 times</option>
+                <option value="13">13 times</option>
+                <option value="14">14 times</option>
+                <option value="15">15 times</option>
+                <option value="16">16 times</option>
+                <option value="17">17 times</option>
+                <option value="18">18 times</option>
+                <option value="19">19 times</option>
+                <option value="20">20 times</option>
+              </select>
+            </label>
+          </div>
           <label class="field field-wide">
             <span class="field-label">Skip numbers <span class="optional-label">Optional</span></span>
             <input class="text-input" name="skipNumbers" type="text" placeholder="For example: 13, 18">

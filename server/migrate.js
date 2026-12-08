@@ -2,7 +2,7 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const { Pool } = require('pg');
 
-async function applyMigrations(client, { schema, pauseMigration }) {
+async function applyMigrations(client, { schema, pauseMigration, repeatMigration }) {
   await client.query(
     `CREATE TABLE IF NOT EXISTS _jummy_schema_migrations (
        version INTEGER PRIMARY KEY,
@@ -36,6 +36,12 @@ async function applyMigrations(client, { schema, pauseMigration }) {
     versions.add(2);
   }
 
+  if (!versions.has(3)) {
+    await client.query(repeatMigration);
+    await client.query('INSERT INTO _jummy_schema_migrations (version) VALUES (3)');
+    versions.add(3);
+  }
+
   return Math.max(...versions);
 }
 
@@ -59,10 +65,14 @@ async function main() {
       path.join(__dirname, '..', 'db', 'migrations', '002_pause_rounds.sql'),
       'utf8',
     );
+    const repeatMigration = await fs.readFile(
+      path.join(__dirname, '..', 'db', 'migrations', '003_repeat_numbers.sql'),
+      'utf8',
+    );
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      const latestVersion = await applyMigrations(client, { schema, pauseMigration });
+      const latestVersion = await applyMigrations(client, { schema, pauseMigration, repeatMigration });
       await client.query('COMMIT');
       console.log(`Database schema version ${latestVersion} is ready.`);
     } catch (error) {

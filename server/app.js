@@ -8,7 +8,12 @@ const { mapActiveBoxesResponse } = require('./box-response');
 const { processNotificationQueue } = require('./notifications');
 const { permanentlyDeleteArchivedRound } = require('./round-deletion');
 const { assertRoundNotPaused, setRoundPaused } = require('./round-pause');
-const { createNumberRange, secureShuffle } = require('./ranges');
+const {
+  createNumberEntries,
+  createNumberRange,
+  missingNumberEntries,
+  secureShuffle,
+} = require('./ranges');
 const {
   adminSession,
   checkSameOrigin,
@@ -385,12 +390,22 @@ app.post('/api/admin/boxes/range', async (request, response, next) => {
     }
 
     let numbers;
+    let entries;
+    const repeatCount = request.body?.repeatNumbers === true
+      ? Number(request.body?.repeatCount)
+      : 1;
     try {
       numbers = createNumberRange(request.body?.from, request.body?.to, request.body?.skipNumbers);
+      entries = createNumberEntries(
+        request.body?.from,
+        request.body?.to,
+        request.body?.skipNumbers,
+        repeatCount,
+      );
     } catch (error) {
       return response.status(400).json({ error: 'INVALID_RANGE', message: error.message });
     }
-    const shuffled = secureShuffle(numbers);
+    const shuffled = secureShuffle(entries);
     const roundName = typeof request.body?.roundName === 'string'
       ? request.body.roundName.trim().slice(0, 80)
       : '';
@@ -435,21 +450,28 @@ app.post('/api/admin/boxes/range', async (request, response, next) => {
       }
 
       const existing = await client.query(
-        'SELECT number FROM boxes WHERE round_id = $1 AND number = ANY($2::int[])',
+        'SELECT number, occurrence FROM boxes WHERE round_id = $1 AND number = ANY($2::int[])',
         [current.id, numbers],
       );
-      const existingNumbers = new Set(existing.rows.map((row) => row.number));
-      const toInsert = shuffled.filter((number) => !existingNumbers.has(number));
+      const toInsert = missingNumberEntries(shuffled, existing.rows);
       let positionResult = await client.query(
         'SELECT COALESCE(MAX(display_order) + 1, 0) AS next FROM boxes WHERE round_id = $1',
         [current.id],
       );
       let position = Number(positionResult.rows[0].next);
-      for (const number of toInsert) {
+      if (toInsert.length) {
         await client.query(
-          `INSERT INTO boxes (id, round_id, number, display_order)
-           VALUES ($1, $2, $3, $4)`,
-          [crypto.randomUUID(), current.id, number, position++],
+          `INSERT INTO boxes (id, round_id, number, occurrence, display_order)
+           SELECT box.id, $1, box.number, box.occurrence, box.display_order
+           FROM UNNEST($2::uuid[], $3::integer[], $4::integer[], $5::integer[])
+             AS box(id, number, occurrence, display_order)`,
+          [
+            current.id,
+            toInsert.map(() => crypto.randomUUID()),
+            toInsert.map((entry) => entry.number),
+            toInsert.map((entry) => entry.occurrence),
+            toInsert.map(() => position++),
+          ],
         );
       }
       await client.query(
@@ -457,26 +479,36 @@ app.post('/api/admin/boxes/range', async (request, response, next) => {
          VALUES ('admin', $1, $2, $3::jsonb)`,
         [mode === 'add' ? 'boxes_added' : 'boxes_created', current.id, JSON.stringify({
           range: { from: Math.min(...numbers), to: Math.max(...numbers) },
-          requestedCount: numbers.length,
+          requestedCount: shuffled.length,
           addedCount: toInsert.length,
-          duplicateCount: numbers.length - toInsert.length,
+          duplicateCount: shuffled.length - toInsert.length,
+          repeatCount,
           roundName: current.name,
         })],
       );
       return {
         round: current,
         addedCount: toInsert.length,
-        duplicateCount: numbers.length - toInsert.length,
+        duplicateCount: shuffled.length - toInsert.length,
       };
     });
 
     response.json({
       ...result,
       message: result.duplicateCount
-        ? `Added ${result.addedCount} boxes; skipped ${result.duplicateCount} numbers that already exist.`
-        : `Added ${result.addedCount} boxes.`,
+        ? `Added ${result.addedCount} boxes; skipped ${result.duplicateCount} copies already in this round.`
+        : `Added ${result.addedCount} boxes${repeatCount > 1 ? ` (${repeatCount} copies per number)` : ''}.`,
     });
   } catch (error) {
+    if (
+      error.code === '42703'
+      || (error.code === '23505' && error.constraint === 'boxes_round_id_number_key')
+    ) {
+      return response.status(503).json({
+        error: 'REPEAT_MIGRATION_REQUIRED',
+        message: 'The Neon database needs the repeat-number update before boxes can be added.',
+      });
+    }
     next(error);
   }
 });
@@ -494,7 +526,7 @@ app.get('/api/admin/backup.json', async (_request, response, next) => {
        FROM rounds ORDER BY created_at, id`,
     );
     const boxes = await client.query(
-      `SELECT id, round_id AS "roundId", number, display_order AS "displayOrder",
+      `SELECT id, round_id AS "roundId", number, occurrence, display_order AS "displayOrder",
               current_pick_id AS "currentPickId", created_at AS "createdAt"
        FROM boxes ORDER BY round_id, display_order, id`,
     );

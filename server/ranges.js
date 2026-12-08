@@ -1,6 +1,7 @@
 const { randomInt } = require('node:crypto');
 
-const MAX_RANGE_SIZE = 200;
+const MAX_RANGE_SIZE = 100;
+const MAX_REPEAT_COUNT = 20;
 
 function parseSkippedNumbers(value, from, to) {
   if (value === undefined || value === null || value === '') return new Set();
@@ -22,8 +23,8 @@ function parseSkippedNumbers(value, from, to) {
 function createNumberRange(fromValue, toValue, skippedValue) {
   const from = Number(fromValue);
   const to = Number(toValue);
-  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to < from) {
-    throw new Error('Enter a valid range of positive whole numbers.');
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to < from || to > MAX_RANGE_SIZE) {
+    throw new Error(`Choose a valid number range from 1 to ${MAX_RANGE_SIZE}.`);
   }
   if (to - from + 1 > MAX_RANGE_SIZE) {
     throw new Error(`A round can contain at most ${MAX_RANGE_SIZE} numbers.`);
@@ -38,6 +39,31 @@ function createNumberRange(fromValue, toValue, skippedValue) {
   return numbers;
 }
 
+function createNumberEntries(fromValue, toValue, skippedValue, repeatCountValue = 1) {
+  const repeatCount = Number(repeatCountValue);
+  if (!Number.isInteger(repeatCount) || repeatCount < 1 || repeatCount > MAX_REPEAT_COUNT) {
+    throw new Error(`Repeat count must be a whole number from 1 to ${MAX_REPEAT_COUNT}.`);
+  }
+
+  return createNumberRange(fromValue, toValue, skippedValue)
+    .flatMap((number) => Array.from({ length: repeatCount }, (_, index) => ({
+      number,
+      occurrence: index + 1,
+    })));
+}
+
+function missingNumberEntries(requestedEntries, existingRows) {
+  const existingOccurrences = new Map();
+  for (const row of existingRows) {
+    const occurrences = existingOccurrences.get(row.number) || new Set();
+    occurrences.add(row.occurrence);
+    existingOccurrences.set(row.number, occurrences);
+  }
+  return requestedEntries.filter(({ number, occurrence }) => (
+    !existingOccurrences.get(number)?.has(occurrence)
+  ));
+}
+
 function secureShuffle(values) {
   const result = [...values];
   for (let index = result.length - 1; index > 0; index -= 1) {
@@ -47,4 +73,11 @@ function secureShuffle(values) {
   return result;
 }
 
-module.exports = { MAX_RANGE_SIZE, createNumberRange, secureShuffle };
+module.exports = {
+  MAX_RANGE_SIZE,
+  MAX_REPEAT_COUNT,
+  createNumberEntries,
+  createNumberRange,
+  missingNumberEntries,
+  secureShuffle,
+};

@@ -41,6 +41,12 @@ test('public and admin pages are served', async () => {
   assert.match(adminHtml, /round-delete-hint/);
   assert.match(adminHtml, /class="button button-light" type="submit" data-mode="add">Add to current round/);
   assert.match(adminHtml, /class="button button-primary" type="submit" data-mode="new">Create a new round/);
+  assert.match(adminHtml, /<select class="text-input" name="from" required>/);
+  assert.match(adminHtml, /<select class="text-input" name="to" required>/);
+  assert.match(adminHtml, /id="repeat-numbers" name="repeatNumbers" type="checkbox"/);
+  assert.match(adminHtml, /id="repeat-count-field"/);
+  assert.match(adminHtml, /value="20">20 times<\/option>/);
+  assert.match(adminHtml, /id="range-form" novalidate/);
   assert.match(adminHtml, /id="pause-round-button"/);
   assert.match(adminHtml, /id="admin-modal"/);
   assert.match(adminHtml, /id="admin-modal-title"/);

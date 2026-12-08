@@ -13,6 +13,8 @@ const elements = {
   rangePreview: document.getElementById('range-preview'),
   rangeError: document.getElementById('range-error'),
   rangeSuccess: document.getElementById('range-success'),
+  repeatNumbers: document.getElementById('repeat-numbers'),
+  repeatCountField: document.getElementById('repeat-count-field'),
   pauseButton: document.getElementById('pause-round-button'),
   pauseStatus: document.getElementById('pause-round-status'),
   summaryPicked: document.getElementById('summary-picked'),
@@ -365,10 +367,12 @@ function rangePreviewText() {
   const from = Number(elements.rangeForm.elements.from.value);
   const to = Number(elements.rangeForm.elements.to.value);
   const skippedRaw = elements.rangeForm.elements.skipNumbers.value.trim();
-  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to < from) {
-    return 'Enter a valid range of positive whole numbers.';
+  if (!elements.rangeForm.elements.from.value || !elements.rangeForm.elements.to.value) {
+    return 'Choose start and end numbers from 1 to 100.';
   }
-  if (to - from + 1 > 200) return 'A round can contain at most 200 numbers.';
+  if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to < from || to > 100) {
+    return 'Choose a valid range from 1 to 100.';
+  }
 
   const skipped = new Set();
   if (skippedRaw) {
@@ -380,17 +384,44 @@ function rangePreviewText() {
       skipped.add(value);
     }
   }
-  const total = to - from + 1 - skipped.size;
-  if (total < 1) return 'At least one number must remain after skips.';
-  const duplicateNote = ' Numbers already in this round will be skipped.';
-  return `${total} ${total === 1 ? 'box' : 'boxes'}, numbers ${from} to ${to}.${activeBoxCount ? duplicateNote : ''}`;
+  const numberCount = to - from + 1 - skipped.size;
+  if (numberCount < 1) return 'At least one number must remain after skips.';
+  const repeatCount = elements.repeatNumbers.checked
+    ? Number(elements.rangeForm.elements.repeatCount.value)
+    : 1;
+  const total = numberCount * repeatCount;
+  const skipSummary = skipped.size ? `, ${skipped.size} skipped` : '';
+  const repeatSummary = repeatCount > 1 ? `, ${repeatCount} copies each` : '';
+  const addNote = activeBoxCount
+    ? ' Adding to the current round only fills missing copies.'
+    : '';
+  return `${total} ${total === 1 ? 'box' : 'boxes'}: ${numberCount} numbers from ${from} to ${to}${skipSummary}${repeatSummary}.${addNote}`;
 }
 
 function updateRangePreview() {
   elements.rangePreview.textContent = rangePreviewText();
 }
 
+function populateNumberSelect(select) {
+  const options = document.createDocumentFragment();
+  for (let number = 1; number <= 100; number += 1) {
+    const option = document.createElement('option');
+    option.value = String(number);
+    option.textContent = String(number);
+    options.append(option);
+  }
+  select.append(options);
+}
+
+populateNumberSelect(elements.rangeForm.elements.from);
+populateNumberSelect(elements.rangeForm.elements.to);
 elements.rangeForm.addEventListener('input', updateRangePreview);
+elements.rangeForm.addEventListener('change', updateRangePreview);
+elements.repeatNumbers.addEventListener('change', () => {
+  elements.repeatCountField.hidden = !elements.repeatNumbers.checked;
+  updateRangePreview();
+});
+updateRangePreview();
 
 elements.rangeForm.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -404,7 +435,17 @@ elements.rangeForm.addEventListener('submit', async (event) => {
     to: Number(elements.rangeForm.elements.to.value),
     skipNumbers: elements.rangeForm.elements.skipNumbers.value,
     roundName: elements.rangeForm.elements.roundName.value.trim(),
+    repeatNumbers: elements.repeatNumbers.checked,
+    repeatCount: elements.repeatNumbers.checked
+      ? Number(elements.rangeForm.elements.repeatCount.value)
+      : 1,
   };
+  if (!elements.rangeForm.elements.from.value || !elements.rangeForm.elements.to.value) {
+    elements.rangeError.textContent = 'Choose both a start and end number from 1 to 100.';
+    elements.rangeError.hidden = false;
+    (elements.rangeForm.elements.from.value ? elements.rangeForm.elements.to : elements.rangeForm.elements.from).focus();
+    return;
+  }
   if (mode === 'add' && !activeBoxCount) {
     const confirmed = await confirmInModal({
       title: 'Create the first round?',
@@ -636,7 +677,7 @@ async function loadHistory() {
       const detail = event.afterData?.number
         ? `Number ${event.afterData.number}${event.afterData.name ? ` · ${event.afterData.name}` : ''}`
         : event.afterData?.addedCount !== undefined
-          ? `${event.afterData.addedCount} boxes added to ${event.afterData.roundName || 'round'}`
+          ? `${event.afterData.addedCount} boxes added to ${event.afterData.roundName || 'round'}${event.afterData.repeatCount > 1 ? ` · ${event.afterData.repeatCount} copies each` : ''}`
           : event.beforeData?.name || '';
       item.innerHTML = `
         <div>

@@ -15,11 +15,14 @@ CREATE TABLE IF NOT EXISTS boxes (
   id UUID PRIMARY KEY,
   round_id UUID NOT NULL REFERENCES rounds(id),
   number INTEGER NOT NULL CHECK (number > 0),
+  occurrence INTEGER NOT NULL DEFAULT 1 CHECK (occurrence BETWEEN 1 AND 20),
   display_order INTEGER NOT NULL CHECK (display_order >= 0),
   current_pick_id UUID,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  UNIQUE (round_id, number)
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS boxes_round_number_occurrence_idx
+  ON boxes (round_id, number, occurrence);
 
 CREATE INDEX IF NOT EXISTS boxes_round_order
   ON boxes (round_id, display_order, created_at);

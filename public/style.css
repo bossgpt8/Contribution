@@ -1037,6 +1037,91 @@ select:focus-visible {
   border-radius: 14px;
 }
 
+.repeat-controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, 0.55fr);
+  align-items: center;
+  gap: 14px;
+  padding: 13px 15px;
+  background: #fff;
+  border: 1px solid #e2e8f2;
+  border-radius: 12px;
+}
+
+.repeat-toggle {
+  position: relative;
+  display: flex;
+  min-height: 54px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  cursor: pointer;
+}
+
+.repeat-toggle-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.repeat-toggle-copy strong {
+  color: var(--ink);
+  font-size: 0.9rem;
+}
+
+.repeat-toggle-copy > span {
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.repeat-toggle-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.repeat-toggle-track {
+  position: relative;
+  display: block;
+  width: 46px;
+  height: 26px;
+  flex: none;
+  background: #cbd4e3;
+  border-radius: 999px;
+  transition: background 160ms ease;
+}
+
+.repeat-toggle-track::before {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(18, 36, 70, 0.2);
+  content: "";
+  transition: transform 160ms ease;
+}
+
+.repeat-toggle-input:checked + .repeat-toggle-track {
+  background: var(--blue);
+}
+
+.repeat-toggle-input:checked + .repeat-toggle-track::before {
+  transform: translateX(20px);
+}
+
+.repeat-toggle-input:focus-visible + .repeat-toggle-track {
+  outline: 3px solid rgba(49, 104, 191, 0.35);
+  outline-offset: 3px;
+}
+
+.repeat-count-field {
+  margin: 0;
+}
+
 .round-delete-hint {
   margin: -8px 0 16px;
   padding: 10px 13px;
@@ -1570,6 +1655,12 @@ select:focus-visible {
   .range-form {
     padding: 14px;
     gap: 12px;
+  }
+
+  .repeat-controls {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 12px;
   }
 
   .range-actions {

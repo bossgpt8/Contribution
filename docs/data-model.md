@@ -10,7 +10,7 @@ One row per contribution round. At most one round can be active. Starting a new 
 
 ### `boxes`
 
-One row per number in a round. `number` and `display_order` are set when the box is created. `current_pick_id` points to its active pick, if any. The public API never returns the hidden number for an unclaimed box.
+One row per box occurrence in a round. `number` stores its displayed number, and `occurrence` distinguishes repeated copies of that number. `display_order` is set when the box is created. `current_pick_id` points to its active pick, if any. The public API never returns the hidden number for an unclaimed box.
 
 ### `picks`
 
@@ -26,7 +26,7 @@ Stores each pick notification, delivery status, attempt count, next retry time, 
 
 ## Constraints
 
-- A number can appear only once within the same round.
+- Each number can appear up to 20 times within a round; each occurrence is unique.
 - A box can have at most one active pick.
 - A browser session can have at most one active pick per round.
 - The database keeps released picks and archived rounds for review.
