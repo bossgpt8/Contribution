@@ -1003,6 +1003,16 @@ select:focus-visible {
   border-radius: 14px;
 }
 
+.round-delete-hint {
+  margin: -8px 0 16px;
+  padding: 10px 13px;
+  color: #775515;
+  background: #fff8e8;
+  border: 1px solid rgba(214, 170, 72, 0.42);
+  border-radius: 10px;
+  font-size: 0.81rem;
+}
+
 .field {
   display: block;
   min-width: 0;
@@ -1211,6 +1221,16 @@ select:focus-visible {
 }
 
 .archived-round-item .small-action {
+  margin-top: 8px;
+}
+
+.archived-round-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.archived-round-actions .small-action {
   margin-top: 8px;
 }
 

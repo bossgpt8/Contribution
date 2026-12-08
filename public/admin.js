@@ -460,7 +460,10 @@ async function loadHistory() {
         item.innerHTML = `
           <strong>${escapeHtml(round.name)}</strong>
           <p>Archived ${escapeHtml(formatDate(round.archivedAt))}</p>
-          <button class="small-action" type="button" data-view-round="${escapeHtml(round.id)}">View round</button>
+          <div class="archived-round-actions">
+            <button class="small-action" type="button" data-view-round="${escapeHtml(round.id)}">View round</button>
+            <button class="small-action danger" type="button" data-delete-round="${escapeHtml(round.id)}" data-round-name="${escapeHtml(round.name)}">Delete permanently</button>
+          </div>
         `;
         list.append(item);
       }
@@ -472,6 +475,11 @@ async function loadHistory() {
 }
 
 elements.archivedRounds.addEventListener('click', async (event) => {
+  const deleteButton = event.target.closest('button[data-delete-round]');
+  if (deleteButton) {
+    await deleteArchivedRound(deleteButton);
+    return;
+  }
   const button = event.target.closest('button[data-view-round]');
   if (!button) return;
   try {
@@ -519,9 +527,8 @@ document.getElementById('restore-round-button').addEventListener('click', async 
   }
 });
 
-document.getElementById('delete-round-button').addEventListener('click', async (event) => {
-  const button = event.currentTarget;
-  const roundId = button.dataset.roundId;
+async function deleteArchivedRound(button) {
+  const roundId = button.dataset.roundId || button.dataset.deleteRound;
   const roundName = button.dataset.roundName;
   if (!roundId || !roundName) return;
 
@@ -553,6 +560,10 @@ document.getElementById('delete-round-button').addEventListener('click', async (
   } finally {
     button.disabled = false;
   }
+}
+
+document.getElementById('delete-round-button').addEventListener('click', async (event) => {
+  await deleteArchivedRound(event.currentTarget);
 });
 
 async function loadNotifications() {

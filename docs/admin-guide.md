@@ -23,7 +23,7 @@ Use **Fix name** for a typo. Use **Release** only when a pick must be undone; th
 
 ## History and notifications
 
-History lists recorded actions and archived rounds. Select **View round** on an archived round to review its recorded picks, restore it, or permanently delete it. The current round is archived before restoring another round.
+History lists recorded actions and archived rounds. Select **View round** to review an archived round’s picks or restore it. Use **Delete permanently** beside the archived round to remove it after the required backup and confirmations. The current round is archived before restoring another round.
 
 Use **Download full backup** for a manual JSON export of rounds, boxes, picks, notification records, and the audit log. The app forces a backup download before archiving, replacing, restoring, or permanently deleting a round. Keep the downloaded file somewhere safe; this export does not restore itself into Neon.
 
